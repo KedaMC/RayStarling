@@ -1972,7 +1972,6 @@ dependencies = [
  "horizon-hooks",
  "horizon-items",
  "horizon-java-properties",
- "horizon-mcp",
  "horizon-mod-api",
  "horizon-mod-api-macros",
  "horizon-mod-package",

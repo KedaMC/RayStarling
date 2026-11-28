@@ -1,6 +1,6 @@
 //! Repository tasks, run with `cargo run -p xtask -- TASK`.
 //!
-//! `package BINARY OUTDIR`: a playable Horizon folder with the game binary, horizon-ctl,
+//! `package BINARY OUTDIR`: a playable Horizon folder with the game binary,
 //! horizon-prepare and horizon-server (built beside it: cargo build --release -p horizon-game -p horizon-client-lib
 //! --bins -p horizon-prepare -p horizon-server), the exporters horizon-prepare compiles, its sources (the launcher compares
 //! them to its own), and PLAY.txt. It holds none of Minecraft's files: players prepare those
@@ -49,10 +49,9 @@ const ARCHIVED: [&str; 5] = [
     "LICENSE",
 ];
 
-// The programs that sit beside the client (horizon-ctl, the command line and MCP server that play
-// the game; horizon-prepare, which prepares the resources from the player's own Minecraft;
-// horizon-server, which hosts a server with the client as its engine, docs/server.md) and the
-// wasm runtime are listed, with the checkout's exporters, in the SDK's required inputs
+// The programs that sit beside the client (horizon-prepare, which prepares the resources from the
+// player's own Minecraft; horizon-server, which hosts a server with the client as its engine,
+// docs/server.md) and the wasm runtime are listed, with the checkout's exporters, in the SDK's required inputs
 // (`horizon_mod_package::sdk::inputs`): routes `package` and `package-server`.
 
 fn main() -> ExitCode {
@@ -677,7 +676,6 @@ mod tests {
         fs::create_dir_all(&bin).unwrap();
         for name in [
             "horizon-client",
-            "horizon-ctl",
             "horizon-prepare",
             "horizon-server",
         ] {
@@ -688,7 +686,6 @@ mod tests {
         fs::write(out.join("kept"), b"").unwrap();
         let error = package(&bin.join("horizon-client"), &out).unwrap_err();
         assert!(error.contains("horizon-wasm-std.wasm"), "{error}");
-        assert!(!error.contains("horizon-ctl,"), "{error}");
         assert!(
             out.join("kept").is_file(),
             "the packager ran before the check"

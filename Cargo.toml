@@ -38,7 +38,7 @@ members = [
     "crates/horizon-java-properties",
     "crates/horizon-anticheat",
     "crates/horizon-chat-filter",
-    # The Model Context Protocol, shared by horizon-ctl, horizon-server and the launcher.
+    # The Model Context Protocol, shared by horizon-server and the launcher.
     "crates/horizon-mcp",
     "crates/horizon-server",
     "crates/horizon-server-launch",

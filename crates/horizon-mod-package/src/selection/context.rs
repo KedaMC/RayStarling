@@ -150,7 +150,6 @@ impl LaunchArguments {
                 | "--no-pause"
                 | "--offscreen"
                 | "--headless"
-                | "--control"
                 | "--server-thread"
                 | "--in-frame"
                 | "--no-server-thread"

@@ -1,6 +1,4 @@
-# The game (horizon-client, with sound, controllers and Horizon's extras) and horizon-ctl, the tool
-# that drives it (docs/agent-control.md). Start it with `horizon-client --resources DIR`, DIR being
-# what horizon-prepare wrote.
+# The game (horizon-client, with sound, controllers and Horizon's extras).
 {
   lib,
   stdenv,
@@ -41,8 +39,6 @@ rustPlatform.buildRustPackage {
   cargoBuildFlags = [
     "--package=horizon-client"
     "--bin=horizon-client"
-    "--package=horizon-client-lib"
-    "--bin=horizon-ctl"
   ];
 
   nativeBuildInputs = [ pkg-config ];
@@ -58,7 +54,7 @@ rustPlatform.buildRustPackage {
   '';
 
   meta = {
-    description = "Horizon, Minecraft: Java Edition 26.3 rewritten in Rust, and horizon-ctl";
+    description = "Horizon, Minecraft: Java Edition 26.3 rewritten in Rust";
     homepage = "https://playhorizon.dev";
     license = lib.licenses.mit;
     mainProgram = "horizon-client";

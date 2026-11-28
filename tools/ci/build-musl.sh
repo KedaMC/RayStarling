@@ -14,13 +14,13 @@ export RUSTFLAGS='-C target-feature=-crt-static'
 target=x86_64-unknown-linux-musl
 bin="target/$target/release"
 cargo build --release --locked --target "$target" \
-  -p horizon-official --bin horizon-official -p horizon-client-lib --bin horizon-ctl \
+  -p horizon-official --bin horizon-official \
   -p horizon-prepare --bin horizon-prepare -p horizon-server --bin horizon-server
 # The official game (horizon-client's with Horizon's own parts, docs/layers.md) is what players
 # get, under the game's name.
 cp -f "$bin/horizon-official" "$bin/horizon-client"
 
-set -- "$bin/horizon-client" "$bin/horizon-ctl" "$bin/horizon-prepare" "$bin/horizon-server"
+set -- "$bin/horizon-client" "$bin/horizon-prepare" "$bin/horizon-server"
 python3 tools/check_imports.py --musl "$@"
 python3 tools/check_cpu_baseline.py "$@"
 
@@ -32,7 +32,6 @@ export XDG_CONFIG_HOME="$(mktemp -d)"
 export HORIZON_LAUNCHER_NO_SELF_UPDATE=1 HORIZON_NO_AUDIO=1
 "$bin/horizon-client" --help > "$HORIZON_HOME/client-help"
 grep -q -- '--resources' "$HORIZON_HOME/client-help"
-"$bin/horizon-ctl" --help > /dev/null
 "$bin/horizon-prepare" --help > "$HORIZON_HOME/prepare-help"
 grep -q -- '--minecraft-dir' "$HORIZON_HOME/prepare-help"
 for binary in horizon-prepare horizon-server; do

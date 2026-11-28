@@ -66,7 +66,6 @@ fn client_and_server_layouts_require_and_ship_std() {
         };
         for name in [
             "horizon-client",
-            "horizon-ctl",
             "horizon-prepare",
             "horizon-server",
         ] {

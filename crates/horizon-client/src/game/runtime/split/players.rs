@@ -466,7 +466,7 @@ impl Split<'_> {
         options.split_guest = true;
         options.offscreen = true;
         options.paced_by_split = true;
-        // P1's socket (`--control`) + the seat: every game in this process
+        // P1's socket (`--control-socket`) + the seat: every game in this process
         // would otherwise take the one default endpoint, P1's.
         options.control = host.control.as_ref().map(|c| {
             let mut p = c.path().as_os_str().to_owned();

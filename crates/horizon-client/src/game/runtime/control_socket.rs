@@ -1,4 +1,4 @@
-//! The control socket: open when the game was started with `--control` or `--control-socket`.
+//! The control socket: open when the game was started with `--control-socket`.
 use super::Game;
 use horizon_client::{Result, control};
 

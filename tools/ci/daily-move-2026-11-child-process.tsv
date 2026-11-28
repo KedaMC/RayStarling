@@ -10,7 +10,6 @@ horizon-client-lib	lib	benchmark::tests::the_blocks_run_b_a_a_b_and_each_arm_is_
 horizon-client-lib	lib	benchmark::tests::a_setting_that_was_on_is_on_again_after_the_run	crates/horizon-client/src/benchmark.rs:1266	child-process
 horizon-client-lib	lib	benchmark::tests::the_setting_is_put_back_when_the_run_fails_midway	crates/horizon-client/src/benchmark.rs:1285	child-process
 horizon-client-lib	lib	benchmark::tests::a_refused_switch_ends_the_run_with_the_games_reason_and_changes_nothing	crates/horizon-client/src/benchmark.rs:1310	child-process
-horizon-client-lib	bin:horizon-ctl	launch::tests::launch_refuses_a_socket_path_too_long	crates/horizon-client/src/bin/horizon-ctl/launch.rs:268	child-process
 horizon-client-lib	lib	block_entity_item::tests::a_mod_block_entity_rides_its_item	crates/horizon-client/src/block_entity_item.rs:621	child-process
 horizon-client	lib	game::commands::modprofile::tests::modprofile_state_and_report_side_effects	crates/horizon-client/src/game/administration/commands/modprofile_tests.rs:14	child-process
 horizon-client	lib	game::dedicated::tests::console_logging_survives_closed_stdout	crates/horizon-client/src/game/interface/dedicated/mod.rs:2893	child-process
