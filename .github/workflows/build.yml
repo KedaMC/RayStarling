@@ -54,7 +54,8 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    # The fast profile builds slower than quick: see "Make room" below.
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -87,13 +88,27 @@ jobs:
           test -n "$KEYSTORE" || exit 0
           mkdir -p target/android
           echo "$KEYSTORE" | base64 -d > target/android/debug.keystore
+      # The fast profile's 16 codegen units of the game's crate took more than the runner's 16 GB
+      # (android.yml): swap, on the large temporary disk where there is one, and three units at a time.
+      - name: Make room for the release build
+        run: |
+          sudo swapoff -a || true
+          where=/mnt size=20G
+          avail=$(df --output=avail -BG "$where" 2>/dev/null | tail -1 | tr -dc 0-9)
+          if [ "${avail:-0}" -lt 30 ]; then where=$RUNNER_TEMP size=10G; fi
+          sudo fallocate -l "$size" "$where/release.swap"
+          sudo chmod 600 "$where/release.swap"
+          sudo mkswap "$where/release.swap" > /dev/null
+          sudo swapon "$where/release.swap"
+          free -h
+          echo "CARGO_BUILD_JOBS=3" >> "$GITHUB_ENV"
       - name: Build the APK
         env:
           HORIZON_ANDROID_KEY_ALIAS: horizon-debug
           HORIZON_ANDROID_STORE_PASSWORD: android
           HORIZON_ANDROID_KEY_PASSWORD: android
         run: |
-          python packaging/android/build_apk.py --abi "${{ matrix.abi }}" --profile quick --dev \
+          python packaging/android/build_apk.py --abi "${{ matrix.abi }}" --profile fast --dev \
             ${{ inputs.keep_symbols && '--keep-symbols' || '' }}
       - uses: actions/upload-artifact@v4
         with:

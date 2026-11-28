@@ -10,12 +10,16 @@ description = "Horizon's own shader packs (WGSL, docs/shaders.md): the format, t
 bytemuck = { version = "1.24", features = ["derive"] }
 # Parses and validates a pack's WGSL, and translates it as wgpu does for Vulkan, Metal and DirectX 12.
 png = "0.18"
-naga = { version = "30.0.1", features = ["wgsl-in", "spv-out", "msl-out", "hlsl-out"] }
+naga = { version = "30.0.1", features = ["wgsl-in", "spv-out"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
 toml = "1.1.6"
 zip = { version = "9.1.3", default-features = false, features = ["deflate"] }
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
+# Metal and DirectX 12 translation checks; Android only runs Vulkan's.
+naga = { version = "30.0.1", features = ["msl-out", "hlsl-out"] }
 
 [lints]
 workspace = true

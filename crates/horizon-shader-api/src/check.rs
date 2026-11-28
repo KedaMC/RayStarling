@@ -629,14 +629,14 @@ fn option_sets(options: &[PackOption]) -> [(&'static str, Vec<(String, f64)>); 3
     ]
 }
 
-/// Translates every entry point for Vulkan (SPIR-V), Metal and DirectX 12
-/// (HLSL) with each option set, as wgpu does when it builds the pipelines.
+/// Translates every entry point for Vulkan (SPIR-V) and, off Android, Metal and
+/// DirectX 12 (HLSL) with each option set, as wgpu does when it builds the pipelines.
 fn translate(
     module: &naga::Module,
     info: &ModuleInfo,
     options: &[PackOption],
     file: &str,
-    ray_tracing: bool,
+    #[cfg_attr(target_os = "android", allow(unused_variables))] ray_tracing: bool,
 ) -> Vec<Problem> {
     let present: HashSet<&str> = module
         .overrides
@@ -681,37 +681,41 @@ fn translate(
                     entry_point: e.name.clone(),
                 }),
             );
-            let msl = naga::back::msl::write_string(
-                &m,
-                &i,
-                &naga::back::msl::Options {
-                    // Ray queries need MSL 2.4; everything else stays at the
-                    // oldest Metal the renderer supports.
-                    lang_version: if ray_tracing { (2, 4) } else { (2, 2) },
-                    ..Default::default()
-                },
-                &naga::back::msl::PipelineOptions {
-                    entry_point: Some((e.stage, e.name.clone())),
-                    ..Default::default()
-                },
-            );
-            let mut hlsl = String::new();
-            let hlsl_result = naga::back::hlsl::Writer::new(
-                &mut hlsl,
-                &naga::back::hlsl::Options::default(),
-                &naga::back::hlsl::PipelineOptions {
-                    entry_point: Some((e.stage, e.name.clone())),
-                },
-            )
-            .write(&m, &i, None);
-            let errors = [
-                ("Vulkan (SPIR-V)", spv.err().map(|e| e.to_string())),
-                ("Metal", msl.err().map(|e| e.to_string())),
-                (
-                    "DirectX 12 (HLSL)",
-                    hlsl_result.err().map(|e| e.to_string()),
-                ),
-            ];
+            #[allow(unused_mut)]
+            let mut errors = vec![("Vulkan (SPIR-V)", spv.err().map(|e| e.to_string()))];
+            #[cfg(not(target_os = "android"))]
+            {
+                let msl = naga::back::msl::write_string(
+                    &m,
+                    &i,
+                    &naga::back::msl::Options {
+                        // Ray queries need MSL 2.4; everything else stays at the
+                        // oldest Metal the renderer supports.
+                        lang_version: if ray_tracing { (2, 4) } else { (2, 2) },
+                        ..Default::default()
+                    },
+                    &naga::back::msl::PipelineOptions {
+                        entry_point: Some((e.stage, e.name.clone())),
+                        ..Default::default()
+                    },
+                );
+                let mut hlsl = String::new();
+                let hlsl_result = naga::back::hlsl::Writer::new(
+                    &mut hlsl,
+                    &naga::back::hlsl::Options::default(),
+                    &naga::back::hlsl::PipelineOptions {
+                        entry_point: Some((e.stage, e.name.clone())),
+                    },
+                )
+                .write(&m, &i, None);
+                errors.extend([
+                    ("Metal", msl.err().map(|e| e.to_string())),
+                    (
+                        "DirectX 12 (HLSL)",
+                        hlsl_result.err().map(|e| e.to_string()),
+                    ),
+                ]);
+            }
             for (backend, err) in errors {
                 if let Some(err) = err {
                     problems.push(fail(backend, err));

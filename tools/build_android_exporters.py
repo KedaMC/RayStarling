@@ -5,6 +5,7 @@ Requires a host JDK of the pinned major. HORIZON_MINECRAFT_DIR can supply the
 already downloaded input files; otherwise fetch the pinned jars and libraries
 into an ignored build cache. No accounts, assets or player data are read.
 """
+import argparse
 import hashlib
 import json
 import os
@@ -111,14 +112,18 @@ def copy_bundle(source, destination):
 
 
 def main():
-    home, server = inputs(ROOT)
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument('--root', type=Path, default=ROOT,
+                        help='tree holding research-lock.json and the sources to compile (default: the checkout)')
+    root = parser.parse_args().root.resolve()
+    home, server = inputs(root)
     env = dict(os.environ)
     # This is a host build, even when the caller builds an Android library.
     for name in ['CARGO_BUILD_TARGET', 'RUSTFLAGS', 'CARGO_ENCODED_RUSTFLAGS']:
         env.pop(name, None)
     result = subprocess.run([
         'cargo', 'run', '--manifest-path', str(ROOT / 'Cargo.toml'), '--profile', 'quick',
-        '-p', 'horizon-prepare', '--', 'compile-exporters', '--root', str(ROOT),
+        '-p', 'horizon-prepare', '--', 'compile-exporters', '--root', str(root),
         '--prepare', '--minecraft-dir', str(home), '--server-jar', str(server),
     ], cwd=ROOT, env=env, text=True, encoding='utf-8', stdout=subprocess.PIPE, check=True)
     print(result.stdout, end='')

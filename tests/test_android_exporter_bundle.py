@@ -146,6 +146,19 @@ class ExporterBundle(unittest.TestCase):
                 self.assertEqual(archive.read('exporters/' + CLASS), BYTECODE)
                 self.assertFalse(any(n.endswith('.jar') for n in archive.namelist()))
 
+    def test_kit_sources_are_the_named_ones_and_what_they_reference(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for name, text in [('crates/horizon-prepare/src/lib.rs', 'run.oracle("Main.java")'),
+                               (apk.PARITY + '/Main.java', 'Helper.run();'),
+                               (apk.PARITY + '/Helper.java', 'class Helper {}'),
+                               (apk.PARITY + '/Unused.java', 'class Unused {}')]:
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text)
+            with patch.object(apk, 'ROOT', root):
+                self.assertEqual([p.name for p in apk.kit_sources()], ['Helper.java', 'Main.java'])
+
     def test_bad_download_does_not_replace_existing_input(self):
         with tempfile.TemporaryDirectory() as folder:
             destination = Path(folder) / 'input.jar'

@@ -77,13 +77,13 @@ ICONS = {
     "mipmap-xxxhdpi": "256x256",
 }
 # What horizon-prepare reads from its version folder on the phone (assets/prepare-kit.zip):
-# the pins, original sources and verified original exporter classes. The phone
-# runs these against the player's jars; ARM32's runtime has no javac module.
+# the pins, the original sources it runs (kit_sources) and their verified exporter classes. The
+# phone runs these against the player's jars; ARM32's runtime has no javac module.
 PREPARE_KIT = (
     "research-lock.json",
     "crates/horizon-prepare/src/exporters.rs",
-    "mods/horizon/src/test/java",
 )
+PARITY = "mods/horizon/src/test/java/dev/horizonlab/parity"
 
 
 def sdk_dir():
@@ -294,13 +294,44 @@ def zip_folder(folder, archive):
             z.writestr(info, file.read_bytes())
 
 
+def kit_sources():
+    """The Java sources horizon-prepare needs: those its Rust code names, and every source those
+    name in turn. The rest of the folder is parity harness oracles, which never run on a phone."""
+    sources = {path.stem: path for path in (ROOT / PARITY).glob("*.java")}
+    pending = []
+    for path in (ROOT / "crates/horizon-prepare/src").rglob("*.rs"):
+        pending += re.findall(r'"(\w+)(?:\.java)?"', path.read_text(encoding="utf-8"))
+    found = {}
+    while pending:
+        name = pending.pop()
+        if name in sources and name not in found:
+            found[name] = sources[name]
+            pending += re.findall(r"\w+", sources[name].read_text(encoding="utf-8"))
+    return sorted(found.values())
+
+
+def stage_kit(root):
+    """The kit's files copied under `root`, a tree like the one the phone unpacks: the exporter
+    bundle's key hashes every source there, so the classes are built from this tree. `root/.local`,
+    the build's cache, stays."""
+    shutil.rmtree(root / "mods", ignore_errors=True)
+    files = [ROOT / entry for entry in PREPARE_KIT] + kit_sources()
+    for file in files:
+        target = root / file.relative_to(ROOT)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(file, target)
+    return [root / file.relative_to(ROOT) for file in files]
+
+
 def assets(out, abi=None):
     """The APK's assets/: prepare-kit.zip (PREPARE_KIT, with the paths horizon-prepare reads),
     lowbudget.zip, the skin the setup draws the menus with (packaging/lowbudget/pack, made by its
     make.py), and StarlingVisuals.zip, the shader pack the app puts in shaderpacks/ (also left in
     `out` for the release page). The same for every ABI: `abi` is kept for the callers, from when
     the wasm mods' std went in too (Starling runs no wasm mods since 2026-11-20)."""
-    run(sys.executable, ROOT / "tools/build_android_exporters.py")
+    staged = out / "kit"
+    files = stage_kit(staged)
+    run(sys.executable, ROOT / "tools/build_android_exporters.py", "--root", staged)
     folder = out / "assets"
     shutil.rmtree(folder, ignore_errors=True)
     folder.mkdir()
@@ -309,11 +340,8 @@ def assets(out, abi=None):
     for name in ("Geist-Regular.ttf", "Geist-SemiBold.ttf"):
         shutil.copyfile(ROOT / "crates/horizon-theme/fonts" / name, fonts / name)
     with zipfile.ZipFile(folder / "prepare-kit.zip", "w", zipfile.ZIP_DEFLATED) as kit:
-        for entry in PREPARE_KIT:
-            path = ROOT / entry
-            files = sorted(p for p in path.rglob("*.java")) if path.is_dir() else [path]
-            for file in files:
-                kit.write(file, file.relative_to(ROOT).as_posix())
+        for file in files:
+            kit.write(file, file.relative_to(staged).as_posix())
         bundle = ROOT / "exporters"
         manifest = json.loads((bundle / "manifest.json").read_text(encoding="utf-8"))
         for name in ["manifest.json", *sorted(manifest["classes"])]:

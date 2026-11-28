@@ -5,7 +5,9 @@ These contain only Horizon's original Java exporter classes. Minecraft jars, lib
 assets and generated resources remain local and are verified against `research-lock.json`.
 The same platform-independent class bundle is used in game and dedicated-server releases.
 Starling's APK builder uses the same bundle for Android: a host JDK compiles it,
-and only its manifest-listed original classes enter `prepare-kit.zip`. This also
+and only its manifest-listed original classes enter `prepare-kit.zip`, beside the
+Java sources preparation needs: those `horizon-prepare` names and what they
+reference, not the parity harness oracles. This also
 supports the ARM32 Java runtime, which does not ship `jdk.compiler`. Android
 checks its source/pin key and every class hash before starting preparation.
 
