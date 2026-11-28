@@ -18,7 +18,6 @@ use horizon_perf_format::v1::Side;
 use serde::Serialize;
 
 use crate::follow::Follower;
-use crate::mcp;
 use crate::ops;
 use crate::request::{self, RequestError};
 use crate::summary::{Baseline, DEFAULT_BUDGET, SummaryOptions};
@@ -58,7 +57,6 @@ usage:
   horizon-perf upload  [FILE|latest] [--dir DIR]         temporary one-hour upload; prints its link and delete token as JSON
   horizon-perf share   [FILE|latest] [--dir DIR]         upload and share for 30 days; prints its link and delete token as JSON
   horizon-perf open    [FILE|latest] [--dir DIR]         serves the file once on 127.0.0.1 and opens the viewer on it; waits for the fetch
-  horizon-perf mcp                                     MCP server on stdio: perf_summary, perf_query, perf_diff, perf_list, perf_follow
 
 OPs: {ops}.
 FILTERS: --side client|server --thread T --from T --to T (seconds; negative counts from the end; mark:NAME) --limit N --dir DIR
@@ -213,12 +211,6 @@ pub fn run(args: &[String], env: &Env, out: &mut dyn Write) -> Result<(), CliErr
         "diff" => diff::run(rest, env, out),
         "attach" => attach::run(rest, env, out),
         "export" => export::run(rest, env, out),
-        "mcp" => {
-            if !rest.is_empty() {
-                return Err(CliError::Usage("mcp takes no arguments".into()));
-            }
-            mcp::serve(&mut std::io::stdin().lock(), out, env).map_err(failed)
-        }
         "help" | "--help" | "-h" => writeln!(out, "{}", usage()).map_err(failed),
         other => Err(CliError::Usage(format!("unknown command {other}"))),
     }

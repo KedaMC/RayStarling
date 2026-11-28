@@ -20,8 +20,6 @@ pub use horizon_perf_format as perf_format;
 /// The pinned Minecraft version: its id, protocol and data version.
 pub use horizon_core::version;
 
-/// The player's "no AI" switch, which the launcher, the game and their agent tools share.
-pub use horizon_core::no_ai;
 
 /// The prepared folder's file of files (`prepared_files::FILE_NAME`).
 pub use horizon_core::prepared_files;

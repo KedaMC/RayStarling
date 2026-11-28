@@ -229,9 +229,9 @@ pub fn default_path() -> PathBuf {
 /// Without `$XDG_RUNTIME_DIR` (containers, some WSL and minimal setups), when the temporary
 /// directory is shared by every user (`/tmp`), a folder of this user's own in it,
 /// `horizon-<uid>`: a fixed name there let another user bind the socket first, so that
-/// `--control` failed and `horizon-ctl` talked to theirs. [`private_dir`] checks it before the
+/// the game failed to listen and tools talked to theirs. [`private_dir`] checks it before the
 /// socket is made or reached. A temporary directory of the user's own (macOS's `$TMPDIR`) is
-/// used as it is. The launcher finds the endpoint the same way (`game_tools.rs`).
+/// used as it is.
 fn fallback_dir() -> Option<PathBuf> {
     #[cfg(unix)]
     {

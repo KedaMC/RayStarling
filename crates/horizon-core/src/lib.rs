@@ -25,7 +25,6 @@ pub mod level_id;
 pub mod level_key;
 pub mod nbt;
 pub mod neighbour_update;
-pub mod no_ai;
 pub mod noise;
 pub mod paletted;
 pub mod position;

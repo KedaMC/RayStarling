@@ -3,12 +3,10 @@
 
 #![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
 
-mod agents_page;
 mod art;
 mod blocks;
 mod build_mode;
 mod cli;
-mod cli_tools;
 mod collection;
 mod console;
 mod console_page;
@@ -17,7 +15,6 @@ mod datapacks_page;
 mod developer_play;
 mod export_page;
 mod frame;
-mod game_tools;
 mod github_mods_page;
 mod glass;
 mod glass_account;
@@ -48,7 +45,6 @@ mod launch_page;
 mod line_edit;
 mod location_page;
 mod markdown;
-mod mcp;
 mod microsoft;
 mod mod_icons;
 mod modpacks_page;
@@ -421,8 +417,6 @@ struct Launcher {
     proxy_focus: FocusHandle,
     /// Opt-in data collection: the player's answer and Settings' section (`collection`).
     collection: collection::Collection,
-    /// Settings' "Connect an AI agent" (`agents_page`).
-    agents: agents_page::AgentsUi,
     /// How many play Horizon now, while the server answers ("N playing now" on the Play page).
     playing: Option<u64>,
     /// How many play on the official server now, while it answers ("M on the official SMP").
@@ -720,7 +714,6 @@ impl Launcher {
             client_run: None,
             client_vars: Vec::new(),
             collection: collection::Collection::load(),
-            agents: agents_page::AgentsUi::default(),
             playing: None,
             official_players: None,
             tx,
@@ -2576,7 +2569,7 @@ fn account_row(
     slot_row(slot, name, detail, Some(actions.into_any_element()), t)
 }
 
-/// A plate that stands apart from the page: notices, the console, the agents note.
+/// A plate that stands apart from the page: notices and the console.
 fn plate(t: &Theme) -> Div {
     blocks::panel(t)
 }
@@ -3931,8 +3924,6 @@ impl Launcher {
                     .child(group("Game", "gamepad"))
                     .child(self.game_architecture_row(n + 5, cx))
                     .child(self.game_args_row(n + 6, cx))
-                    .child(group("AI", "terminal"))
-                    .child(self.no_ai_row(n + 6, cx))
                     .child(group("About", "info-box"))
                     .child(self.location_row(n + 9, cx))
                     .child(index_row(
@@ -3969,7 +3960,6 @@ impl Launcher {
                     }),
             )
             .child(self.collection_section(cx))
-            .children(self.agents_section(cx))
     }
 
     fn request_native_build_consent(&mut self) {

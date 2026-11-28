@@ -76,7 +76,6 @@ LAUNCHER_PATHS = [
     "launcher/",
     "crates/horizon-bench/",
     "crates/horizon-friends/",
-    "crates/horizon-mcp/",
     "crates/horizon-mod-api-gen/",
     "crates/horizon-mod-package/",
     "crates/horizon-port-pack/",

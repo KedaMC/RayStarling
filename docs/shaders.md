@@ -70,7 +70,7 @@ options are saved to `shaderpacks/<pack>.txt` (`NAME=value` lines), and the pack
 
 A pack that keeps something from frame to frame (`history`, eased values) draws a little differently in every run,
 as frames come when they come. With `HORIZON_STILL=1` and the world frozen the scene holds still
-([agent-control.md](agent-control.md#repeatable-screenshots)), and
+(agent-control.md), and
 
 ```sh
 horizon-ctl screenshot-sequence 64 50 frame64.png

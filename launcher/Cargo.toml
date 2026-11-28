@@ -53,13 +53,11 @@ horizon-prepare = { path = "../crates/horizon-prepare" }
 horizon-system = { path = "../crates/horizon-system" }
 horizon-protocol = { path = "../crates/horizon-protocol" }
 horizon-theme = { path = "../crates/horizon-theme" }
-# The engine, through the platform's public API (docs/layers.md): the pinned version, No AI, the preparer,
+# The engine, through the platform's public API (docs/layers.md): the pinned version, the preparer,
 # level.dat and servers.dat (the worlds and server lists of instances), and the official server's SRV record.
 horizon-platform = { path = "../crates/horizon-platform", features = ["prepare", "protocol", "world", "mod-build"] }
 horizon-cosmetics = { path = "../crates/horizon-cosmetics" }
 glam = "0.30"
-# `horizon-launcher mcp`: the Model Context Protocol, shared with horizon-ctl and horizon-server.
-horizon-mcp = { path = "../crates/horizon-mcp" }
 # Join a friend: invite codes (the game does the joining).
 horizon-friends = { path = "../crates/horizon-friends" }
 # Import modpack: the porting pipeline, run on the player's own files (docs/modpacks.md).

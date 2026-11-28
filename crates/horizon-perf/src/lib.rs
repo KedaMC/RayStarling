@@ -12,7 +12,6 @@ pub mod follow;
 mod health;
 pub mod ids;
 mod inflate;
-pub mod mcp;
 pub mod names;
 pub mod ops;
 pub mod query;

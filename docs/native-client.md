@@ -331,7 +331,7 @@ game accepts, test hooks included.
   and slots are `slot-ID`. `click ID [right] [shift]` clicks one as the mouse
   would and `set ID VALUE` moves a slider to 0..1; after a click, the next
   `ui`, `click` or `set` waits for the screen to be redrawn. Design and plans:
-  [agent-control.md](agent-control.md).
+  agent-control.md.
 - **Options:** `options-get [KEY...]` gives every `options.txt` option by its
   vanilla key with its value and what it accepts (`{"type": "int", "min": 30,
   "max": 110, "value": 70}`; enums with `choices`, key bindings as

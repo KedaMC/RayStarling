@@ -2931,7 +2931,6 @@ dependencies = [
  "horizon-core",
  "horizon-cosmetics",
  "horizon-friends",
- "horizon-mcp",
  "horizon-mod-api-gen",
  "horizon-mod-package",
  "horizon-mod-point-emit",
@@ -2979,13 +2978,6 @@ dependencies = [
  "winreg",
  "winresource",
  "zip",
-]
-
-[[package]]
-name = "horizon-mcp"
-version = "0.1.0"
-dependencies = [
- "serde_json",
 ]
 
 [[package]]

@@ -2236,13 +2236,6 @@ name = "horizon-java-properties"
 version = "0.1.0"
 
 [[package]]
-name = "horizon-mcp"
-version = "0.1.0"
-dependencies = [
- "serde_json",
-]
-
-[[package]]
 name = "horizon-mod-api"
 version = "0.1.0"
 dependencies = [
@@ -2723,7 +2716,6 @@ dependencies = [
  "getrandom 0.3.4",
  "horizon-anticheat",
  "horizon-chat-filter",
- "horizon-mcp",
  "horizon-platform",
  "horizon-release-sign",
  "horizon-server-launch",

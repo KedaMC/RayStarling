@@ -45,7 +45,6 @@
   "{file} is on your desktop: it plays {name}.": "Soubor {file} je na vaší ploše: spouští {name}.",
   "About": "O aplikaci",
   "Working": "Pracuji",
-  "Your own agent (Claude Code, Codex, Cursor or any MCP client) can drive the launcher and the game it starts, with the same commands as the terminal. It runs on your computer and talks to Horizon there; it asks before deleting anything.": "Váš vlastní agent (Claude Code, Codex, Cursor nebo jakýkoli klient MCP) může ovládat launcher i spuštěnou hru pomocí stejných příkazů jako terminál. Běží přímo ve vašem počítači, kde komunikuje s Horizonem, a před smazáním čehokoli se vždy zeptá.",
   "Building": "Sestavování",
   "Check again": "Zkontrolovat znovu",
   "Mesa's DRI_PRIME=1, so Vulkan picks the other card.": "Mesa má DRI_PRIME=1, takže Vulkan vybere jinou kartu.",

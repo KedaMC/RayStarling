@@ -13,14 +13,13 @@ use crate::glass_ui::{self as ui, white};
 use horizon_theme::glass::{fill, ink, radius};
 
 /// The list's entries: name and icon. The settings sections.
-const SECTIONS: [(&str, &str); 9] = [
+const SECTIONS: [(&str, &str); 8] = [
     ("Account", "user"),
     ("Updates", "refresh"),
     ("Launcher", "computer"),
     ("Network", "globe-02"),
     ("Game", "game-controller-01"),
     ("Storage", "computer"),
-    ("AI", "ai-chat-02"),
     ("About", "information-circle"),
     ("Data collection", "view"),
 ];
@@ -403,9 +402,6 @@ impl Launcher {
             .child(self.game_architecture_row(n, cx))
             .child(self.game_args_row(n + 1, cx))
             .child(self.mods_auto_update_row(cx));
-        let ai = card()
-            .child(self.no_ai_row(n, cx))
-            .children(self.agents_section(cx));
         let mono = |s: String| {
             div()
                 .font_family(theme::MONO)
@@ -454,7 +450,6 @@ impl Launcher {
             network,
             game,
             self.glass_storage(cx),
-            ai,
             about,
             card().child(self.collection_section(cx)),
         ]

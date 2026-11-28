@@ -113,7 +113,6 @@ mod tests {
     fn everything_else_goes_to_the_cli() {
         for line in [
             &["settings", "--json"][..],
-            &["mcp"],
             &["--help"],
             // Only the first word is the verb.
             &["play", "uninstall"],
