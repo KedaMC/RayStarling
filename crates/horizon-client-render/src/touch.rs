@@ -72,9 +72,6 @@ pub struct TouchControls {
     pub projectile_crosshair: bool,
     /// The player has a shield, so the shield button may show.
     pub shield_available: bool,
-    /// Only the shortcut buttons (chat, pause, settings, F3, F5): a keyboard
-    /// or controller moves the player.
-    pub auxiliary_only: bool,
     /// The use button would act on what the crosshair points at (shown with
     /// `contextual_interact` in the tap schemes).
     pub context_use: bool,
@@ -156,28 +153,6 @@ impl TouchControls {
     fn dynamic_joystick(&self) -> bool {
         self.settings.dynamic_joystick && self.settings.mode != Mode::Dpad
     }
-
-    /// The shortcuts that stay with [`Self::auxiliary_only`].
-    fn auxiliary_control(c: Control) -> bool {
-        matches!(
-            c,
-            Control::Debug
-                | Control::Chat
-                | Control::Pause
-                | Control::Settings
-                | Control::Perspective
-        )
-    }
-
-    /// Whether `point` is on a visible shortcut button.
-    pub fn auxiliary_at(&self, point: [f32; 2]) -> bool {
-        Control::ALL.into_iter().any(|c| {
-            Self::auxiliary_control(c)
-                && self.visible(c)
-                && layout::contains(self.placement(c).rect(self.aspect()), point)
-        })
-    }
-
     /// The visible control under `point`, the last-drawn one first.
     pub fn control_at(&self, point: [f32; 2]) -> Option<Control> {
         Control::ALL.into_iter().rev().find(|&c| {
@@ -226,9 +201,6 @@ impl TouchControls {
                         == layout::FOLLOW_SCHEME))
         {
             // A forced crosshair brings back the use button, which raises the shield too.
-            return false;
-        }
-        if self.auxiliary_only && !Self::auxiliary_control(c) {
             return false;
         }
         if self.force_crosshair

@@ -443,16 +443,6 @@ impl Launcher {
             self.catalog.config.apply_experimental_to_game(&self.home);
             let game_home = self.catalog.config.game_home(&self.home);
             std::fs::create_dir_all(&game_home)?;
-            // Migrate the earlier launcher preset once; subsequent edits belong to Key Binds.
-            let keypad_path = game_home.join("horizon-keypad.json");
-            if self.catalog.config.keypad_controls && !keypad_path.exists() {
-                crate::ha_launcher::client::keypad::Settings {
-                    enabled: true,
-                    ..Default::default()
-                }
-                .save(&keypad_path)?;
-            }
-            self.catalog.config.keypad_controls = false;
             if crate::ha_launcher::account::Accounts::load()
                 .selected()
                 .is_none()

@@ -457,17 +457,6 @@ impl Game<'_> {
             self.ui.options.pad_glyphs = Glyphs::of(&self.settings.controller, self.pad.style);
             self.ui.options.pad_driving = self.pad.in_use && self.pad_focus_mode();
         }
-        #[cfg(target_os = "android")]
-        let hardware = {
-            self.mobile.keypad.configure(&self.settings.keypad);
-            let keypad = if !self.settings.keypad.enabled || self.pad_in_menu() || !self.focused {
-                self.mobile.keypad.clear();
-                Default::default()
-            } else {
-                self.mobile.keypad.poll()
-            };
-            hardware.merge(&keypad)
-        };
         let mut state = hardware.merge(&self.pad.injected);
         let activity = self.pad.activity.observe(&state, &self.settings.controller);
         for (i, (stick, deadzone)) in [

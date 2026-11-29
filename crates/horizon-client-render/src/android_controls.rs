@@ -193,8 +193,6 @@ pub struct TouchControls {
     pub force_crosshair: bool,
     pub projectile_crosshair: bool,
     pub shield_available: bool,
-    /// Physical keypad profiles keep utility controls without a movement overlay.
-    pub auxiliary_only: bool,
     /// Inventory utility buttons emit real modifier/mouse events, never movement.
     pub inventory_mode: bool,
     /// True when a menu (Main Title Menu, Inventory, Pause, Options) is open so `visible_in_menu` controls apply.
@@ -247,7 +245,6 @@ impl Default for TouchControls {
             force_crosshair: false,
             projectile_crosshair: false,
             shield_available: false,
-            auxiliary_only: false,
             inventory_mode: false,
             inventory_shift: false,
             in_menu: false,
@@ -366,48 +363,6 @@ impl TouchControls {
         let y = (move_control.center[1] - height / 2.0).clamp(0.0, 1.0 - height);
         [if left { 0.0 } else { 1.0 - width }, y, width, height]
     }
-    fn auxiliary_control(c: Control) -> bool {
-        matches!(
-            c,
-            Control::Debug
-                | Control::Chat
-                | Control::Pause
-                | Control::Settings
-                | Control::Perspective
-        )
-    }
-    pub fn auxiliary_at(&self, point: [f32; 2]) -> bool {
-        self.custom_at(point).is_some()
-            || Control::ALL.into_iter().any(|c| {
-                Self::auxiliary_control(c)
-                    && self.visible(c)
-                    && layout::contains(self.placement(c).rect(self.aspect()), point)
-            })
-    }
-    pub fn control_at(&self, point: [f32; 2]) -> Option<Control> {
-        Control::ALL.into_iter().rev().find(|c| {
-            let vis = if self.editor.is_some() || self.inventory_mode {
-                self.visible(*c)
-            } else {
-                self.visible_for_state(*c, self.in_menu)
-            };
-            if !vis {
-                return false;
-            }
-            if *c == Control::Move && self.dynamic_joystick() && self.editor.is_none() {
-                let area = self.dynamic_area();
-                return !self.inventory_mode
-                    && area[2] > 0.0
-                    && area[3] > 0.0
-                    && !self
-                        .fingers
-                        .values()
-                        .any(|(role, _)| matches!(role, Role::Move(_)))
-                    && layout::contains(area, point);
-            }
-            layout::contains(self.placement(*c).rect(self.aspect()), point)
-        })
-    }
     fn dynamic_joystick(&self) -> bool {
         self.settings.dynamic_joystick
             && self.settings.mode != Mode::Dpad
@@ -500,9 +455,6 @@ impl TouchControls {
             && self.settings.button_visibility[c as usize] == 0
         {
             // A forced aim layout already provides the ordinary use/raise-shield button.
-            return false;
-        }
-        if self.auxiliary_only && !Self::auxiliary_control(c) {
             return false;
         }
         if self.force_crosshair
@@ -2536,21 +2488,6 @@ mod tests {
         assert!(touch.settings.custom_buttons.is_empty());
     }
 
-    #[test]
-    fn keypad_utility_overlay_keeps_buttons_without_movement_targets() {
-        let mut t = TouchControls::default();
-        t.viewport(1920, 1080);
-        t.auxiliary_only = true;
-        assert!(!t.visible(Control::Move));
-        assert!(!t.visible(Control::Jump));
-        assert!(t.visible(Control::Debug));
-        let at = t.placement(Control::Debug).center;
-        assert!(t.auxiliary_at(at));
-        t.update(77, at, true, false);
-        assert!(t.debug_requested);
-        t.update(77, at, false, true);
-        assert!(!t.owns_pointer(77));
-    }
     #[test]
     fn attack_gauge_survives_tap_modes_and_respects_off() {
         assert_eq!(attack_indicator(0, false), 0);

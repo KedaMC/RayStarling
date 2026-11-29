@@ -1983,7 +1983,6 @@ pub(crate) enum Act {
     Key(&'static str),
     ResetKey(&'static str),
     ResetKeys,
-    KeyboardProfile,
     /// A mod turned on or off on Starling's Mods page; a native mod chosen (or not) for the next
     /// build there (Android).
     ToggleMod(usize),
@@ -5478,27 +5477,13 @@ impl OptionsUi {
                             events.push(Event::Changed);
                         }
                         Act::Key(name) => self.selected_key = Some(*name),
-                        Act::KeyboardProfile => {
-                            s.keypad.enabled ^= true;
-                            self.selected_key = None;
-                            self.scroll = 0.;
-                            events.push(Event::Changed);
-                        }
                         Act::ResetKey(name) => {
-                            if name.starts_with("key.keypad.") {
-                                s.keypad.bindings.remove(*name);
-                            } else {
-                                s.keys.set(name, KeyBinds::default_of(name));
-                            }
+                            s.keys.set(name, KeyBinds::default_of(name));
                             events.push(Event::Changed);
                         }
                         Act::ResetKeys => {
-                            if s.keypad.enabled {
-                                s.keypad.bindings.clear();
-                            } else {
-                                s.keys.reset_all();
-                                s.mods.keys.clear();
-                            }
+                            s.keys.reset_all();
+                            s.mods.keys.clear();
                             events.push(Event::Changed);
                         }
                         Act::ToggleMod(i) => {
@@ -6286,10 +6271,6 @@ impl OptionsUi {
         let Some(name) = self.selected_key.take() else {
             return Vec::new();
         };
-        if name.starts_with("key.keypad.") {
-            s.keypad.set(name, value);
-            return vec![Event::Changed];
-        }
         if name == pages::PAGE_KEY {
             return self.bind_page_key(value);
         }
@@ -6787,27 +6768,13 @@ impl OptionsUi {
                             events.push(Event::Changed);
                         }
                         Act::Key(name) => self.selected_key = Some(name),
-                        Act::KeyboardProfile => {
-                            s.keypad.enabled ^= true;
-                            self.selected_key = None;
-                            self.scroll = 0.;
-                            events.push(Event::Changed);
-                        }
                         Act::ResetKey(name) => {
-                            if name.starts_with("key.keypad.") {
-                                s.keypad.bindings.remove(name);
-                            } else {
-                                s.keys.set(name, KeyBinds::default_of(name));
-                            }
+                            s.keys.set(name, KeyBinds::default_of(name));
                             events.push(Event::Changed);
                         }
                         Act::ResetKeys => {
-                            if s.keypad.enabled {
-                                s.keypad.bindings.clear();
-                            } else {
-                                s.keys.reset_all();
-                                s.mods.keys.clear();
-                            }
+                            s.keys.reset_all();
+                            s.mods.keys.clear();
                             events.push(Event::Changed);
                         }
                         Act::ToggleMod(i) => {

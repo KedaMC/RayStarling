@@ -9,12 +9,7 @@ use std::{
 pub const ROOT: &str = "horizon";
 const DIRECTORY: &str = "vnd.android.document/directory";
 const MAX_CHILDREN: usize = 32768;
-const CONFIG_FILES: &[&str] = &[
-    "options.txt",
-    "horizon-graphics.txt",
-    "horizon-touch.json",
-    "horizon-keypad.json",
-];
+const CONFIG_FILES: &[&str] = &["options.txt", "horizon-graphics.txt", "horizon-touch.json"];
 static GAME_ACTIVE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub fn set_game_active(active: bool) {
     GAME_ACTIVE.store(active, std::sync::atomic::Ordering::Release);

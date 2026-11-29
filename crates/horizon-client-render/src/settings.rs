@@ -147,7 +147,6 @@ impl CustomButton {
 #[derive(Clone, Debug)]
 pub struct Settings {
     pub touch: crate::android_controls::Settings,
-    pub keypad: crate::keypad::Settings,
     /// Degrees, 30..=110 (options.txt stores (fov - 70) / 40).
     pub fov: f32,
     /// Chunks, 2..=32.
@@ -272,7 +271,6 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             touch: crate::android_controls::Settings::load(),
-            keypad: Default::default(),
             fov: 70.0,
             render_distance: 12,
             simulation_distance: 12,
@@ -439,7 +437,6 @@ impl Settings {
             .parent()
             .map(|dir| crate::mod_list::ModList::load(&crate::logging::shared_dir(dir)))
             .unwrap_or_default();
-        let keypad = crate::keypad::Settings::load(&path.with_file_name("horizon-keypad.json"));
         let mut settings = match fs::read(path) {
             Ok(bytes) => {
                 let text = String::from_utf8_lossy(&bytes);
@@ -447,7 +444,6 @@ impl Settings {
                 Self {
                     horizon,
                     controller,
-                    keypad,
                     extras,
                     mods,
                     ..Self::parse(&text)
@@ -456,7 +452,6 @@ impl Settings {
             Err(_) => Self {
                 horizon,
                 controller,
-                keypad,
                 extras,
                 mods,
                 ..Self::default()
@@ -530,7 +525,6 @@ impl Settings {
         }
         Self {
             touch: crate::android_controls::Settings::load(),
-            keypad: Default::default(),
             fov: f.int("fov") as f32,
             render_distance: f.int("renderDistance"),
             simulation_distance: f.int("simulationDistance"),
@@ -751,7 +745,6 @@ impl Settings {
         let mut next = Self {
             horizon: self.horizon.clone(),
             controller: self.controller.clone(),
-            keypad: self.keypad.clone(),
             extras: self.extras.clone(),
             mods: self.mods.clone(),
             video_modes: self.video_modes.clone(),
@@ -773,7 +766,6 @@ impl Settings {
         if let Some(dir) = path.parent() {
             self.horizon.save(dir);
             self.controller.save(dir);
-            let _ = self.keypad.save(&dir.join("horizon-keypad.json"));
             let mut extras = self.extras.clone();
             extras.emote_key = self.keys.get("key.emote").to_owned();
             extras.save(dir);

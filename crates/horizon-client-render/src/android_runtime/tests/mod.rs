@@ -23,8 +23,6 @@ fn reset() {
     configure_input(InputMode::Touch);
     configure_input(InputMode::Auto);
     clear_gamepads();
-    configure_keypad_settings(&Settings::default());
-    configure_keypad(false);
 }
 
 fn button(id: i32, down: bool) -> bool {
@@ -82,7 +80,7 @@ fn the_controller_in_charge_is_read_once_per_frame() {
     assert!(gamepad_state().held(Button::South));
     assert!(!gamepad_state().held(Button::South));
     button(4, true);
-    assert!(pad_state().held(Button::South));
+    assert!(gamepad_state().held(Button::South));
 }
 
 #[test]
@@ -116,39 +114,10 @@ fn removed_and_disconnected_controllers_are_forgotten() {
 }
 
 #[test]
-fn the_keypad_profile_takes_only_its_keys_and_only_while_on() {
-    let _serial = serial();
-    assert!(!keypad_key(KeyCode::ArrowUp, true));
-    assert_eq!(keypad_state(), PadState::default());
-    configure_keypad_settings(&Settings {
-        enabled: true,
-        ..Settings::default()
-    });
-    assert!(keypad_enabled());
-    assert!(keypad_key(KeyCode::ArrowUp, true));
-    assert!(!keypad_key(KeyCode::KeyQ, true));
-    assert_eq!(pad_state().left[1], 1.0);
-    // A tap shorter than a frame still moves once.
-    assert!(keypad_key(KeyCode::ArrowUp, false));
-    assert!(keypad_key(KeyCode::ArrowUp, true));
-    assert!(keypad_key(KeyCode::ArrowUp, false));
-    assert_eq!(keypad_state().left[1], 1.0);
-    assert_eq!(keypad_state(), PadState::default());
-    // Turning it off lets go of held keys and ignores new ones.
-    keypad_key(KeyCode::ArrowUp, true);
-    configure_keypad(false);
-    assert!(!keypad_key(KeyCode::ArrowDown, true));
-    assert_eq!(keypad_state(), PadState::default());
-}
-
-#[test]
 fn switching_modes_lets_go_of_held_input() {
     let _serial = serial();
-    configure_keypad(true);
-    keypad_key(KeyCode::ArrowUp, true);
     button(4, true);
     configure_input(InputMode::Controller);
-    assert_eq!(keypad_state(), PadState::default());
     assert_eq!(gamepad_state(), PadState::default());
     // Picking the same mode again changes nothing.
     button(4, true);

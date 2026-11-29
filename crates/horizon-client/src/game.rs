@@ -9149,10 +9149,6 @@ impl Game<'_> {
     /// it a handler both can call and a `gamepad::Route` (screenshot and fullscreen do this). A
     /// screen's own raw keys, text and mods' key hooks stay raw on purpose.
     fn handle_window_event_inner(&mut self, event_loop: &dyn EventLoopCtl, mut event: WindowEvent) {
-        if self.platform_keypad_event(event_loop, &mut event) {
-            return;
-        }
-
         let pressed = match &event {
             WindowEvent::KeyboardInput { event, .. } => {
                 event.state == ElementState::Pressed && !event.repeat
@@ -11960,24 +11956,6 @@ impl Game<'_> {
             self.mobile_control_down()
         }
         #[cfg(not(target_os = "android"))]
-        false
-    }
-    fn platform_keypad_event(
-        &mut self,
-        _events: &dyn EventLoopCtl,
-        _event: &mut WindowEvent,
-    ) -> bool {
-        #[cfg(target_os = "android")]
-        if let WindowEvent::KeyboardInput { event: key, .. } = _event {
-            if let Some(code) =
-                horizon_client::keypad::resolve_key(key.physical_key, &key.logical_key)
-            {
-                key.physical_key = PhysicalKey::Code(code);
-            }
-            if self.mobile_keypad_key(_events, key) {
-                return true;
-            }
-        }
         false
     }
     fn platform_held_modifiers(&mut self, _event: &WindowEvent) {

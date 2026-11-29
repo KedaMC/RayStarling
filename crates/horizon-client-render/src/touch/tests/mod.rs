@@ -168,23 +168,6 @@ fn portrait_spreads_the_factory_top_row_but_not_moved_buttons() {
 }
 
 #[test]
-fn shortcut_only_overlay_keeps_menus_without_movement() {
-    let mut t = TouchControls {
-        auxiliary_only: true,
-        ..TouchControls::default()
-    };
-    assert!(!t.visible(Control::Move) && !t.visible(Control::Jump));
-    assert!(t.visible(Control::Debug));
-    let at = t.placement(Control::Debug).center;
-    assert!(t.auxiliary_at(at));
-    assert!(!t.auxiliary_at(t.settings.placement(Control::Jump).center));
-    t.update(77, at, true, false);
-    assert!(t.debug_requested && t.owns_pointer(77));
-    t.update(77, at, false, true);
-    assert!(!t.owns_pointer(77));
-}
-
-#[test]
 fn shortcuts_take_their_finger_and_leave_movement_alone() {
     let mut t = TouchControls::default();
     t.update(1, [0.13, 0.76], true, false);
