@@ -1222,6 +1222,19 @@ impl<R> Row<R> {
             cost: None,
         }
     }
+    /// The same row under another screen's id.
+    pub(crate) fn map_id<T>(self, id: impl FnOnce(R) -> T) -> Row<T> {
+        Row {
+            id: id(self.id),
+            name: self.name,
+            value: self.value,
+            about: self.about,
+            chosen: self.chosen,
+            live: self.live,
+            why: self.why,
+            cost: self.cost,
+        }
+    }
     pub(crate) fn about(mut self, about: String) -> Self {
         self.about = about;
         self
@@ -1343,6 +1356,10 @@ pub(crate) trait Screen {
     /// The lines of description the strip should hold.
     fn note_lines(&self) -> usize {
         NOTE_LINES
+    }
+    /// The lines of description the strip should hold with `page` open.
+    fn page_note_lines(&self, _page: Option<Self::Page>) -> usize {
+        self.note_lines()
     }
     fn sheets(&self, s: &Settings) -> Vec<Sheet<Self::Page, Self::Row>>;
     /// A fingerprint ([`stamp_of`]) of what `sheets` reads that can change while the screen is
@@ -1784,7 +1801,7 @@ impl<S: Screen> Shell<S> {
     /// description has the search in it, under their pages' names. The row being changed stays
     /// whatever it reads now.
     fn build(&self, s: &Settings, (w, h): (f32, f32)) -> View<S::Page, S::Row> {
-        let cols = Columns::of(w, h).with_note_lines(self.screen.note_lines());
+        let cols = Columns::of(w, h).with_note_lines(self.screen.page_note_lines(self.page));
         let query = self.query();
         let sheets = self.screen.sheets(s);
         let open = self

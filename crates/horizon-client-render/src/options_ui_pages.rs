@@ -111,7 +111,6 @@ impl OptionsUi {
         };
         let mut buttons: Vec<Widget> = vec![
             open("horizon.pages.open.graphics", Page::Graphics),
-            open("horizon.pages.open.extras", Page::Extras),
             open("horizon.pages.open.mods", Page::NativeGame),
             open("horizon.pages.open.split_setup", split),
         ];

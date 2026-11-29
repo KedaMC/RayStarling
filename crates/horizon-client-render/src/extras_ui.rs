@@ -24,7 +24,7 @@ const ZOOM_ID: &str = "zoom";
 
 /// A row of the page.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum ExtraRow {
+pub enum ExtraRow {
     Item(Item),
     /// The Zoom mod, at this place among the installed ones, on or off.
     Zoom(usize),

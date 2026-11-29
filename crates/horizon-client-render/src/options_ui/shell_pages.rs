@@ -17,7 +17,6 @@ impl OptionsUi {
     /// through them, so no input path can miss one.
     pub(super) fn shell(&self) -> Option<&dyn shell::Hosted> {
         match self.page() {
-            Page::Extras => Some(&self.extras),
             page if Self::graphics_page(page).is_some() => Some(&self.graphics),
             Page::ControllerRadial => Some(&self.radial),
             Page::ControllerRadialPick => Some(&self.radial_pick),
@@ -30,7 +29,6 @@ impl OptionsUi {
     pub(super) fn shell_mut(&mut self) -> Option<&mut dyn shell::Hosted> {
         self.graphics.screen.output = self.output;
         match self.page() {
-            Page::Extras => Some(&mut self.extras),
             page if Self::graphics_page(page).is_some() => Some(&mut self.graphics),
             Page::ControllerRadial => Some(&mut self.radial),
             Page::ControllerRadialPick => Some(&mut self.radial_pick),
@@ -65,8 +63,7 @@ impl OptionsUi {
             return;
         }
         // Every shell: the click may have changed the page.
-        let shells: [&mut dyn shell::Hosted; 7] = [
-            &mut self.extras,
+        let shells: [&mut dyn shell::Hosted; 6] = [
             &mut self.graphics,
             &mut self.controller,
             &mut self.radial,

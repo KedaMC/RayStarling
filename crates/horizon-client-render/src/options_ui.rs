@@ -2405,8 +2405,6 @@ pub struct OptionsUi {
     graphics: shell::Shell<crate::graphics_ui::GraphicsScreen>,
     /// Controller Settings, on the settings shell.
     controller: shell::Shell<crate::controller_ui::ControllerScreen>,
-    /// Horizon Extras, on the settings shell.
-    extras: shell::Shell<crate::extras_ui::ExtrasScreen>,
     /// The radial menu's pages, on the settings shell.
     radial: shell::Shell<crate::radial_editor::RadialScreen>,
     /// The list of actions for one of the radial menu's slots.
@@ -3919,6 +3917,7 @@ impl OptionsUi {
             Page::Graphics => Some(crate::graphics_ui::Page::General),
             Page::GraphicsAdvanced => Some(crate::graphics_ui::Page::Advanced),
             Page::GraphicsHdr => Some(crate::graphics_ui::Page::Hdr),
+            Page::Extras => Some(crate::graphics_ui::Page::Extras),
             _ => None,
         }
     }
@@ -7637,7 +7636,7 @@ mod tests {
                     texts.extend(ui.controller.row_names(&s));
                 }
                 if ui.page() == Page::Extras {
-                    texts.extend(ui.extras.row_labels(&s));
+                    texts.extend(ui.graphics.row_labels(&s));
                 }
             }
             texts
@@ -8822,7 +8821,7 @@ mod tests {
         let english = || lang::Language::load(&[], "en_us");
         // Without the mod, Extras says where it is installed (a note, not a second way into
         // Options > Mods).
-        let labels = lang::scoped(english(), || ui.extras.row_labels(&s)).0;
+        let labels = lang::scoped(english(), || ui.graphics.row_labels(&s)).0;
         assert!(
             labels.iter().any(|l| l == "Zoom: install from Mods"),
             "Extras has no hint for the Zoom mod: {labels:?}"
@@ -8844,19 +8843,25 @@ mod tests {
                 }],
             }),
         });
-        let labels = lang::scoped(english(), || ui.extras.row_labels(&s)).0;
+        let labels = lang::scoped(english(), || ui.graphics.row_labels(&s)).0;
         assert!(labels.iter().any(|l| l == "Settings"), "{labels:?}");
         // The mod's switch is beside it, so Extras keeps the Zoom setting it had.
         assert!(labels.iter().any(|l| l.starts_with("Zoom: ")), "{labels:?}");
         let size = (480.0, 480.0);
         let on = s.mods.is_on(0);
-        let at = ui.extras.point_at(&s, size, ExtraRow::Zoom(0));
+        let at = ui
+            .graphics
+            .point_at(&s, size, crate::graphics_ui::Item::More(ExtraRow::Zoom(0)));
         assert_eq!(
             ui.click(&mut s, &atlas, at.0, at.1, size, [960, 960], false, false),
             vec![Event::ButtonClick, Event::Changed]
         );
         assert_ne!(s.mods.is_on(0), on);
-        let at = ui.extras.point_at(&s, size, ExtraRow::ZoomSettings(0));
+        let at = ui.graphics.point_at(
+            &s,
+            size,
+            crate::graphics_ui::Item::More(ExtraRow::ZoomSettings(0)),
+        );
         assert_eq!(
             ui.click(&mut s, &atlas, at.0, at.1, size, [960, 960], false, false),
             vec![
@@ -9214,20 +9219,26 @@ mod tests {
                 false,
             )
         };
-        for page in [Page::Horizon, Page::Extras] {
+        for page in [Page::Horizon, Page::Graphics] {
             assert_eq!(
                 click(&mut ui, &mut s, Act::Push(page)),
                 vec![Event::ButtonClick]
             );
             assert_eq!(ui.page(), page);
         }
+        // Extras is the graphics screen's last page.
+        ui.graphics.show(crate::graphics_ui::Page::Extras);
         assert_eq!(
-            ui.extras.row_labels(&s).len(),
+            ui.graphics.row_labels(&s).len(),
             // And the note about the Zoom mod over them.
             1 + crate::extras::rows().iter().filter(|r| r.is_ok()).count()
         );
         let press = |ui: &mut OptionsUi, s: &mut Settings, item: crate::extras::Item| {
-            let at = ui.extras.point_at(s, size, ExtraRow::Item(item));
+            let at = ui.graphics.point_at(
+                s,
+                size,
+                crate::graphics_ui::Item::More(ExtraRow::Item(item)),
+            );
             ui.click(s, &atlas, at.0, at.1, size, [960, 960], false, false)
         };
         assert_eq!(
@@ -9307,12 +9318,12 @@ mod tests {
         // Too short for the page.
         let short = (480.0, 180.0);
         ui.wheel(&mut s, short, (0.0, 0.0), [960, 360], -1.0);
-        let one = ui.extras.scroll_amount();
+        let one = ui.graphics.scroll_amount();
         assert!(one > 0.0);
         ui.scroll_at(&s, short, (0.0, 0.0), -1.0);
-        assert_eq!(ui.extras.scroll_amount(), 2.0 * one);
+        assert_eq!(ui.graphics.scroll_amount(), 2.0 * one);
         ui.scroll_at(&s, short, (0.0, 0.0), 2.0);
-        assert_eq!(ui.extras.scroll_amount(), 0.0);
+        assert_eq!(ui.graphics.scroll_amount(), 0.0);
     }
 
     #[test]
@@ -10122,6 +10133,8 @@ mod tests {
                     Item::Horizon(h) => format!("graphics:{h:?}"),
                     Item::Display(option) => option.key().to_owned(),
                     Item::Extra(e) => format!("extra:{e:?}"),
+                    // `rows()` lists none: the Extras page's rows are `extras_ui`'s.
+                    Item::More(_) => continue,
                 };
                 graphics_rows.insert(id.clone());
                 put(id, "Graphics");
@@ -10255,7 +10268,6 @@ mod tests {
             pushes(&mut ui),
             [
                 Page::Graphics,
-                Page::Extras,
                 Page::NativeGame,
                 Page::SplitSetup,
                 Page::Pvp,
@@ -10911,9 +10923,11 @@ mod tests {
         let size = (480.0, 600.0);
         ui.show(Page::Extras);
         // The Extras page is upstream's settings shell: its Sort switch is a row there.
-        let on_sort = ui
-            .extras
-            .point_at(&s, size, ExtraRow::Item(crate::extras::Item::Sort));
+        let on_sort = ui.graphics.point_at(
+            &s,
+            size,
+            crate::graphics_ui::Item::More(ExtraRow::Item(crate::extras::Item::Sort)),
+        );
         assert!(ui.list_button_at(&s, size, on_sort));
         ui.show(Page::Sound);
         let (widgets, _, _, _) = ui.layout(&s, size.0, size.1);
@@ -10966,11 +10980,18 @@ mod tests {
         ui.show(Page::Extras);
         let size = (480.0, 600.0);
         let (widgets, _, _, _) = ui.layout(&s, size.0, size.1);
-        let sort_wd = widgets.iter().find(|w| {
-            matches!(w.kind, WKind::Button {
-                act: Act::Extra(crate::extras::Item::Sort), ..
+        let sort_wd = widgets
+            .iter()
+            .find(|w| {
+                matches!(
+                    w.kind,
+                    WKind::Button {
+                        act: Act::Extra(crate::extras::Item::Sort),
+                        ..
+                    }
+                )
             })
-        }).unwrap();
+            .unwrap();
         let cursor = (sort_wd.x + 5.0, sort_wd.y + 5.0);
         let before = s.extras.sort;
         ui.wheel(&mut s, size, cursor, [854, 480], 1.0);
@@ -11093,22 +11114,36 @@ mod tests {
         let size = (427.0, 240.0);
         let (widgets, top, bottom, content) = ui.layout(&s, size.0, size.1);
         assert!(content > bottom - top);
-        let (opt, cursor) = widgets.iter().find_map(|wd| match wd.kind {
-            WKind::Button { act: Act::Cycle(opt), .. }
-                if !wd.list || (wd.y >= top && wd.y + wd.h <= bottom) =>
-            { Some((opt, (wd.x + 5.0, wd.y + 5.0))) }
-            _ => None,
-        }).expect("visible cycle control");
+        let (opt, cursor) = widgets
+            .iter()
+            .find_map(|wd| match wd.kind {
+                WKind::Button {
+                    act: Act::Cycle(opt),
+                    ..
+                } if !wd.list || (wd.y >= top && wd.y + wd.h <= bottom) => {
+                    Some((opt, (wd.x + 5.0, wd.y + 5.0)))
+                }
+                _ => None,
+            })
+            .expect("visible cycle control");
         let before = format!("{s:?}");
         let start = ui.scroll;
         ui.wheel(&mut s, size, cursor, framebuffer, -1.0);
-        assert_eq!(format!("{s:?}"), before, "the hovered setting stays unchanged");
+        assert_eq!(
+            format!("{s:?}"),
+            before,
+            "the hovered setting stays unchanged"
+        );
         assert!(ui.scroll > start, "the list scrolls beneath the cursor");
         ui.focus = Some(FocusId::Cycle(opt));
         ui.focus_from_keyboard = true;
         let start = ui.scroll;
         let events = ui.wheel(&mut s, size, cursor, framebuffer, -1.0);
-        assert_eq!(format!("{s:?}"), before, "keyboard focus does not intercept mouse wheel");
+        assert_eq!(
+            format!("{s:?}"),
+            before,
+            "keyboard focus does not intercept mouse wheel"
+        );
         assert!(!events.contains(&Event::Changed));
         assert!(ui.scroll > start);
     }

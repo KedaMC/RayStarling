@@ -5,6 +5,7 @@
 //! and what they do live here.
 use crate::{
     android_display::DisplayOption,
+    extras_ui::{ExtraRow, ExtrasScreen},
     gfx::EffectiveOutput,
     graphics::{
         EntityCullingMode, FarDetail, FrameGeneration, GpuCullingMode, GraphicsApi, HdrMode,
@@ -33,9 +34,11 @@ pub enum Page {
     Advanced,
     /// HDR output's own settings.
     Hdr,
+    /// Horizon Extras: `extras_ui`'s rows.
+    Extras,
 }
 impl Page {
-    pub const ALL: [Page; 5 + cfg!(target_os = "android") as usize] = [
+    pub const ALL: [Page; 6 + cfg!(target_os = "android") as usize] = [
         Page::General,
         #[cfg(target_os = "android")]
         Page::Display,
@@ -43,6 +46,7 @@ impl Page {
         Page::Shaders,
         Page::Advanced,
         Page::Hdr,
+        Page::Extras,
     ];
     pub fn name(self) -> &'static str {
         match self {
@@ -52,6 +56,7 @@ impl Page {
             Page::Shaders => "Shaders",
             Page::Advanced => "Advanced",
             Page::Hdr => "HDR",
+            Page::Extras => "horizon.pages.extras",
         }
     }
     /// What the page holds, in the strip while no setting is pointed at.
@@ -63,6 +68,7 @@ impl Page {
             Page::Shaders => "Shader packs, Horizon's and shaders/ folder ones, and their options.",
             Page::Advanced => "How frames reach the screen, and the performance overlay.",
             Page::Hdr => "Brighter-than-white output on an HDR display.",
+            Page::Extras => "horizon.pages.extras.tooltip",
         }
     }
 }
@@ -139,6 +145,8 @@ pub enum Item {
     Display(DisplayOption),
     /// A Horizon extra that changes the picture (`extras::Item`, kept in `horizon-extras.txt`).
     Extra(crate::extras::Item),
+    /// A row of the Extras page, which `ExtrasScreen` describes and acts on.
+    More(ExtraRow),
 }
 
 #[derive(Clone, Copy)]
@@ -1332,7 +1340,7 @@ impl Item {
                 Some(option.value(s) as f32 / option.max() as f32)
             }
             Item::Display(_) => None,
-            Item::Extra(_) => None,
+            Item::Extra(_) | Item::More(_) => None,
         }
     }
     pub fn label(self, s: &Settings, out: &EffectiveOutput) -> Text {
@@ -1358,6 +1366,8 @@ impl Item {
                 Text::literal(e.caption_text()),
                 Text::literal(e.value(&s.extras)),
             ),
+            // `ExtrasScreen` words its own rows.
+            Item::More(_) => Text::empty(),
         }
     }
     pub fn set_slider(self, s: &mut Settings, v: f32, out: &EffectiveOutput) {
@@ -1372,7 +1382,7 @@ impl Item {
                 option.set(s, (v * option.max() as f32).round() as i32);
             }
             Item::Display(_) => {}
-            Item::Extra(_) => {}
+            Item::Extra(_) | Item::More(_) => {}
         }
     }
     pub fn cycle(self, s: &mut Settings, back: bool, framebuffer: [i32; 2], out: &EffectiveOutput) {
@@ -1387,6 +1397,7 @@ impl Item {
                 option.set(s, (option.value(s) + step).rem_euclid(option.max() + 1));
             }
             Item::Extra(e) => e.cycle(&mut s.extras, back),
+            Item::More(_) => {}
         }
     }
     pub fn slider_steps(self) -> Option<u32> {
@@ -1395,7 +1406,7 @@ impl Item {
             Item::Horizon(h) => h.slider_steps(),
             Item::Display(option) if option.margin_preview().is_some() => Some(option.max() as u32),
             Item::Display(_) => None,
-            Item::Extra(_) => None,
+            Item::Extra(_) | Item::More(_) => None,
         }
     }
     pub fn step_slider(self, s: &mut Settings, forward: bool, width: f32, out: &EffectiveOutput) {
@@ -1534,6 +1545,12 @@ impl Screen for GraphicsScreen {
     fn title(&self) -> &'static str {
         TITLE
     }
+    fn page_note_lines(&self, page: Option<Page>) -> usize {
+        match page {
+            Some(Page::Extras) => ExtrasScreen.note_lines(),
+            _ => self.note_lines(),
+        }
+    }
     /// The rows read the settings, and what the device and display offer.
     fn stamp(&self, s: &Settings) -> u64 {
         use crate::graphics as g;
@@ -1543,7 +1560,8 @@ impl Screen for GraphicsScreen {
             g::gpu_culling_offer(),
             g::reduced_far_detail_suggested(),
         );
-        shell::stamp_of(&(read(s), s.fullbright_held, offers))
+        let extras = ExtrasScreen.stamp(s);
+        shell::stamp_of(&(read(s), s.fullbright_held, offers, extras))
     }
     fn sheets(&self, s: &Settings) -> Vec<Sheet<Page, Item>> {
         let sheet = |(page, groups): (Page, Vec<(&'static str, Vec<Setting>)>)| Sheet {
@@ -1564,10 +1582,33 @@ impl Screen for GraphicsScreen {
             listed: true,
             heading: None,
         };
-        rows().into_iter().map(sheet).collect()
+        let mut sheets: Vec<_> = rows().into_iter().map(sheet).collect();
+        sheets.extend(ExtrasScreen.sheets(s).into_iter().map(|extras| {
+            Sheet {
+                id: Page::Extras,
+                name: extras.name,
+                about: extras.about,
+                groups: extras
+                    .groups
+                    .into_iter()
+                    .map(|group| Group {
+                        name: group.name,
+                        rows: group
+                            .rows
+                            .into_iter()
+                            .map(|row| row.map_id(Item::More))
+                            .collect(),
+                    })
+                    .collect(),
+                listed: true,
+                heading: None,
+            }
+        }));
+        sheets
     }
     fn press(&mut self, s: &mut Settings, item: Item, back: bool) -> Vec<Output> {
         match item {
+            Item::More(row) => ExtrasScreen.press(s, row, back),
             Item::Horizon(H::HdrCalibrate) if setup(s, &self.output) == Setup::Changed => {
                 s.horizon.hdr_peak = 0;
                 s.horizon.hdr_paper_white = 0;
@@ -1592,11 +1633,17 @@ impl Screen for GraphicsScreen {
         }
     }
     fn slide(&mut self, s: &mut Settings, item: Item, position: f32) {
-        item.set_slider(s, position, &self.output);
+        match item {
+            Item::More(row) => ExtrasScreen.slide(s, row, position),
+            _ => item.set_slider(s, position, &self.output),
+        }
     }
     /// With the "Scroll wheel changes settings" extra, the wheel steps a value between `<` `>`
     /// (up goes back); a slider and a tick box leave it to scroll the list.
     fn wheel_step(&mut self, s: &mut Settings, item: Item, back: bool) -> Option<Vec<Output>> {
+        if let Item::More(row) = item {
+            return ExtrasScreen.wheel_step(s, row, back);
+        }
         item.steps(s, &self.output).then(|| {
             item.cycle(s, back, self.framebuffer, &self.output);
             vec![
@@ -1622,9 +1669,12 @@ impl Screen for GraphicsScreen {
         s.max_fps = b.max_fps;
         s.inactivity_fps_limit = b.inactivity_fps_limit.clone();
         s.menu_blur = b.menu_blur;
-        s.extras.fullbright = b.extras.fullbright;
-        s.extras.dynamic_lights = b.extras.dynamic_lights;
-        s.extras.hide_block_particles = b.extras.hide_block_particles;
+        s.extras = b.extras.clone();
+        for i in 0..s.mods.installed.len().min(b.mods.installed.len()) {
+            if s.mods.is_on(i) != b.mods.is_on(i) {
+                s.mods.toggle(i);
+            }
+        }
         s.attack_indicator = b.attack_indicator;
         s.autosave_indicator = b.autosave_indicator;
         s.clouds = b.clouds.clone();
@@ -1732,9 +1782,12 @@ mod tests {
         let all = items();
         for (i, (_, item)) in all.iter().enumerate() {
             assert!(!all[..i].iter().any(|(_, x)| x == item), "{item:?} twice");
-            assert!(!matches!(item, Item::Vanilla(_)), "vanilla setting leaked into Graphics: {item:?}");
+            assert!(
+                !matches!(item, Item::Vanilla(_)),
+                "vanilla setting leaked into Graphics: {item:?}"
+            );
         }
-        for page in Page::ALL {
+        for page in Page::ALL.iter().filter(|p| **p != Page::Extras) {
             assert!(all.iter().any(|(p, _)| *p == page), "{page:?} is empty");
         }
         for (_, groups) in rows() {
@@ -1797,7 +1850,7 @@ mod tests {
         let mut ui = ui();
         let cols = Columns::of(size.0, size.1);
         assert!((cols.bottom - cols.top) / style::ROW >= 5.0);
-        let [x, y, w, h] = cols.page(Page::ALL.len() - 1);
+        let [x, y, w, h] = cols.page(Page::ALL.len() - 2);
         assert!(y >= 0.0 && x + w <= size.0);
         // Undo, over Done, stays clear of the page list.
         assert!(cols.button(1)[1] >= y + h);
@@ -1838,7 +1891,7 @@ mod tests {
         let found = ui.listed(&s, SIZE);
         assert!(found.iter().any(|(_, i)| *i == Item::Horizon(H::Fog)));
         ui.set_search("hdr");
-        let [x, y, w, h] = cols.page(Page::ALL.len() - 1);
+        let [x, y, w, h] = cols.page(Page::ALL.len() - 2);
         press(&mut ui, &mut s, (x + w / 2.0, y + h / 2.0));
         assert_eq!(ui.current_page(&s, SIZE), Some(Page::Hdr));
         let [x, y, ..] = cols.clear();
@@ -1965,7 +2018,11 @@ mod tests {
         s.horizon.chunk_updates = 32;
         let chunk_updates = row(&mut ui, &s, Item::Horizon(H::ChunkUpdates));
         // A slider being changed doesn't take the wheel either: a controller scrolls with it.
-        press(&mut ui, &mut s, (chunk_updates[0] + 4.0, chunk_updates[1] + 4.0));
+        press(
+            &mut ui,
+            &mut s,
+            (chunk_updates[0] + 4.0, chunk_updates[1] + 4.0),
+        );
         assert!(ui.changes_value());
         let before = ui.scroll_amount();
         ui.scroll(&s, SIZE, -1.0);
