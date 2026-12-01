@@ -314,8 +314,7 @@ pub(crate) fn export_from(home: &Path, player: &Path) -> Result<PathBuf, String>
             let priority = match name.as_str() {
                 "current-session.json"
                 | "previous-session.json"
-                | "android-exits.json"
-                | "perf-sessions.json" => 0,
+                | "android-exits.json" => 0,
                 "latest.log"
                 | "previous.log"
                 | "previous-run.log"
