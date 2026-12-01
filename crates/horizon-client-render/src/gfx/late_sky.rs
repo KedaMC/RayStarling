@@ -10,7 +10,7 @@
 //!
 //! Built on every GPU behind Android's Vulkan (`wanted`), as the fork takes it, and on there by
 //! default except on a Mali (`on_by_default`). `horizon-ctl sky-order early` brings the usual
-//! order back for an A/B check, and the Diagnostics page lets the player pick either.
+//! order back for an A/B check, and Calibrate... times both.
 use super::adreno::TerrainModule;
 
 /// Whether frames on this GPU may draw the sky after solid terrain: any GPU behind Android's
@@ -21,8 +21,8 @@ pub(super) fn wanted(info: &wgpu::AdapterInfo) -> bool {
 }
 
 /// Whether frames take the late sky until asked otherwise (`Renderer::set_late_sky`, the
-/// Diagnostics page's sky choice, `horizon-ctl sky-order`), on the GPU `name`d. Not on a Mali:
-/// the 0.8.1 test 2's guided test found the usual order faster there (median 4% over 144 Malis,
+/// Calibrate...'s sky choice, `horizon-ctl sky-order`), on the GPU `name`d. Not on a Mali:
+/// the 0.8.1 test 2's timings found the usual order faster there (median 4% over 144 Malis,
 /// 8 to 11% on the Mali-G57), while Adreno came out even and the fork measured the late sky
 /// ahead on an Adreno 710.
 pub(super) fn on_by_default(name: &str) -> bool {

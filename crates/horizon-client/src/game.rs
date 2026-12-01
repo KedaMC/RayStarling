@@ -1738,7 +1738,7 @@ struct Game<'a> {
     frame_graph: horizon_client::perf_overlay::FrameGraph,
     /// The Stats overlay's sampler and caches (game/perf.rs).
     stats_overlay: perf::Perf,
-    /// Starling's performance test: draw choices and each setup's averages (perf_lab.rs).
+    /// Starling's draw choices and performance calibration (perf_lab.rs).
     perf_lab: perf_lab::PerfLab,
     /// Starling: the old mod messages, for the mods made for them (old_mod_net.rs).
     old_mod_net: old_mod_net::OldModNet,
@@ -9085,12 +9085,7 @@ impl Game<'_> {
                 use horizon_client::client_perf::request::GpuSwitch;
                 let capture_gpu = self.profile.gpu();
                 let recording = capture_gpu != GpuSwitch::Off;
-                renderer.set_pass_timing(
-                    debug_passes
-                        || self.gpu_passes
-                        || recording
-                        || crate::performance::gpu_profile(),
-                );
+                renderer.set_pass_timing(debug_passes || self.gpu_passes || recording);
                 renderer.set_keep_timed_frames(recording);
                 renderer.set_pass_detail(self.gpu_pass_detail || capture_gpu == GpuSwitch::Detail);
                 // `gpu_passes` and a capture's `--gpu` are measurements: they take every sample they can.
@@ -10482,14 +10477,11 @@ impl Game<'_> {
                     };
                     let mut perf_times = None;
                     let mut diagnostic_sample = None;
-                    // Starling: the frame for the performance test's averages (perf_lab.rs).
-                    let mut lab_sample = None;
                     if let Some(r) = self.renderer.as_mut() {
                         let cpu = now.elapsed().saturating_sub(r.last_wait);
                         horizon_threads::work::tick_end(cpu.as_nanos() as u64);
                         if rendered {
                             let ms = |d: Duration| d.as_secs_f32() * 1000.0;
-                            lab_sample = Some((ms(elapsed), ms(cpu), r.gpu_times.last().copied()));
                             perf_times = Some((ms(cpu), r.gpu_times.last().copied()));
                             self.frame_graph.record(
                                 ms(elapsed),
@@ -10550,7 +10542,7 @@ impl Game<'_> {
                         crate::performance::submit(sample, context);
                     }
                     self.platform_diagnostic_heartbeat();
-                    self.perf_lab_frame(lab_sample);
+                    self.perf_lab_frame();
                     self.limit_frame();
                     let paused = self.pauses_game();
                     if paused != self.pause {

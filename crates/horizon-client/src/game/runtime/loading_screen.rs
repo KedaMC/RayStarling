@@ -682,7 +682,6 @@ impl Loading {
             },
         );
         if let Some(renderer) = &mut self.renderer {
-            renderer.set_pass_timing(crate::performance::gpu_profile());
             if crate::performance::active() {
                 if let Some(elapsed) = diagnostic_elapsed {
                     let cpu = diagnostic_started

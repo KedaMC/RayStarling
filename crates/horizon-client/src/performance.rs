@@ -30,7 +30,6 @@ struct Recorder {
 
 pub fn start(home: &Path, metadata: Value) -> horizon_client::Result<()> {
     stop();
-    PROFILE_OWNS_RECORDER.store(false, Ordering::Relaxed);
     let dir = home.join("performance");
     std::fs::create_dir_all(&dir)?;
     let mut files = reports(home);
@@ -84,9 +83,6 @@ fn write_line(file: &mut impl Write, row: &Value) -> std::io::Result<usize> {
     file.write_all(&bytes)?;
     file.write_all(b"\n")?;
     Ok(bytes.len() + 1)
-}
-pub fn gpu_profile() -> bool {
-    PROFILE_SWITCH.load(Ordering::Relaxed)
 }
 pub fn active() -> bool {
     ACTIVE.load(Ordering::Relaxed)
@@ -152,8 +148,6 @@ pub fn submit(mut row: Value, context: Value) {
 }
 pub fn stop() {
     ACTIVE.store(false, Ordering::Relaxed);
-    PROFILE_SWITCH.store(false, Ordering::Relaxed);
-    PROFILE_OWNS_RECORDER.store(false, Ordering::Relaxed);
     if let Some(r) = RECORDER.lock().unwrap_or_else(|e| e.into_inner()).take() {
         if !r.frames.frame_millis().is_empty() {
             let _ = r.sender.try_send(json!({"type":"sample","partial":true,
@@ -195,26 +189,6 @@ pub fn export(home: &Path) -> std::result::Result<(), String> {
         Ok(())
     } else {
         Err("Could not open performance reports".into())
-    }
-}
-
-static PROFILE_SWITCH: AtomicBool = AtomicBool::new(false);
-static PROFILE_OWNS_RECORDER: AtomicBool = AtomicBool::new(false);
-pub fn configure_gpu_profile(on: bool, home: &Path) {
-    let old = PROFILE_SWITCH.swap(on, Ordering::Relaxed);
-    if on && !old && !active() {
-        match start(
-            home,
-            json!({"purpose":"detailed_gpu_profile","quantiles":"rolling 15 completed GPU samples per stage; delayed readback","limits":"No GPU clocks or vendor hardware counters; correlation is not proof of cause."}),
-        ) {
-            Ok(()) => {
-                PROFILE_SWITCH.store(true, Ordering::Relaxed);
-                PROFILE_OWNS_RECORDER.store(true, Ordering::Relaxed);
-            }
-            Err(error) => log::warn!("Cannot start GPU profile: {error}"),
-        }
-    } else if !on && old && PROFILE_OWNS_RECORDER.swap(false, Ordering::Relaxed) {
-        stop();
     }
 }
 
@@ -298,30 +272,6 @@ mod tests {
             Instant::now() - Duration::from_secs(MAX_SECONDS + 1);
         assert!(record(16.0, 4.0, &[], [0.0; 4]).is_none());
         assert!(!active());
-        stop();
-        // GPU profiling joins the existing writer, and disabling it must not
-        // stop an independently requested CPU/performance report.
-        start(&home, json!({"purpose":"combined"})).unwrap();
-        configure_gpu_profile(true, &home);
-        assert!(active());
-        assert!(!PROFILE_OWNS_RECORDER.load(Ordering::Relaxed));
-        configure_gpu_profile(false, &home);
-        assert!(active());
-        stop();
-        configure_gpu_profile(true, &home);
-        assert!(active());
-        assert!(PROFILE_OWNS_RECORDER.load(Ordering::Relaxed));
-        configure_gpu_profile(false, &home);
-        assert!(!active());
-        configure_gpu_profile(true, &home);
-        start(&home, json!({"purpose":"replace_gpu_only"})).unwrap();
-        configure_gpu_profile(true, &home);
-        configure_gpu_profile(false, &home);
-        assert!(active());
-        stop();
-        // Returning to the launcher resets the switch for the next Play.
-        configure_gpu_profile(true, &home);
-        assert!(active());
         stop();
         std::fs::remove_dir_all(home).unwrap();
     }
