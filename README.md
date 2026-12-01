@@ -96,12 +96,9 @@ ARMv7 build instructions and GPU/memory limitations are documented in
 [Android architectures](docs/android-armv7.md). Release APKs are published for
 ARM64, ARMv7, x86 and x86_64; install the one matching your device.
 
-Local crash reports, Android exit history and optional CPU/GPU performance
-recordings are available under **Options → Diagnostics**. Export a diagnostic ZIP,
-review it, then share it with a bug report. See [Android diagnostics](docs/android-diagnostics.md)
-for contents, limits and controls. Before installation or after an early startup
-failure, Diagnostics also opens in a separate window; long-press the app icon to
-reach it without starting the game.
+Local crash reports and Android exit history can be exported from the **Diagnostics**
+window: use the setup's button, or long-press the app icon. Review the ZIP before sharing
+it with a bug report. See [Android diagnostics](docs/android-diagnostics.md).
 
 ## Mods
 

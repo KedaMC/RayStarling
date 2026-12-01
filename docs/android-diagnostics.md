@@ -1,22 +1,10 @@
 # Android diagnostics
 
-Open **Options → Diagnostics** in the title/setup menu or in a running game.
-Reports stay on the device; export and sharing are explicit actions.
-
-- **Start / stop performance recording** records one-second summaries of frame,
-  CPU and GPU durations, frame phases, slow frames and named CPU/worker stages.
-  Samples include memory, thermal data when available, streaming queues, rendering
-  counters and the current graphics adapter. It is off by default.
-- **Toggle detailed GPU profiling** enables the existing renderer's pass timers.
-  The report includes p50/p95/p99/max and completed sample counts from their
-  rolling 15-sample window. It adds overhead and requires GPU timestamp support;
-  absent timings mean unavailable data, not zero cost. Readback is asynchronous.
-- **Export diagnostic ZIP** packages bounded tails of Starling's existing
-  `logs/latest.log`, `logs/previous.log` and crash reports, session checkpoints,
-  Android exit history and retained performance reports. It uses the same logger
-  and panic reporter as the game.
-- **Share latest diagnostic ZIP** opens Android's share chooser for that ZIP only.
-  It grants read access to that file, never to the app's data folder.
+Reports stay on the device; export and sharing are explicit actions. A diagnostic
+ZIP packages bounded tails of Starling's existing `logs/latest.log`,
+`logs/previous.log` and crash reports, session checkpoints, Android exit history and
+retained performance reports. It uses the same logger and panic reporter as the game.
+Sharing grants read access to that file only, never to the app's data folder.
 
 The session checkpoint records startup/menu/world-loading/in-world phases and
 memory. A missing clean-exit marker indicates an interrupted process, which can
@@ -70,7 +58,7 @@ arrive late: these numbers identify correlations, not proof of lock contention.
 
 This port reuses Horizon Android's existing diagnostics, exit-history, tombstone
 and performance recorder code. It adapts them to Starling's logging, streaming
-workers, GPU timers, translation keys and in-game settings. It does not add an
+workers, GPU timers and translation keys. It does not add an
 automatic backend benchmark, change the selected graphics API or add a 32-bit APK.
 
 Run `python tools/test_android_diagnostics.py` to test the production writers,

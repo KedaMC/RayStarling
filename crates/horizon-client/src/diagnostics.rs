@@ -292,7 +292,6 @@ pub(crate) fn export_from(home: &Path, player: &Path) -> Result<PathBuf, String>
                             || matches!(
                                 name.as_str(),
                                 "android-exits.json"
-                                    | "perf-sessions.json"
                                     | "current-session.json"
                                     | "previous-session.json"
                                     | "last-rust-panic.txt"

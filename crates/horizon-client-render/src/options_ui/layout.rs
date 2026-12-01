@@ -175,7 +175,6 @@ impl OptionsUi {
                     .concat();
                     &plain
                 };
-                let entries = with_diagnostics(entries);
                 let rows = starling as u8 as f32 + entries.len().div_ceil(2) as f32;
                 let gy = (61.0 + 30.0f32).min(h - 33.0 - rows * 24.0);
                 let off = if starling { 24.0 } else { 0.0 };

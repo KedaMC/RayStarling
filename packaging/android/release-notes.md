@@ -53,7 +53,7 @@ Starling now sits on Horizon's newest base, about 31,000 commits ahead of 0.8.0'
 
 ## Report a bug
 
-Open an [issue](https://github.com/starling-client/starling/issues/new/choose) with the diagnostic ZIP: **Options > Diagnostics > Export**, or long-press the app icon > **Diagnostics** if the game can't open. On Discord, `/crash` walks you through it.
+Open an [issue](https://github.com/starling-client/starling/issues/new/choose) with the diagnostic ZIP: long-press the app icon > **Diagnostics**. On Discord, `/crash` walks you through it.
 
 ## Not sure which APK to install?
 

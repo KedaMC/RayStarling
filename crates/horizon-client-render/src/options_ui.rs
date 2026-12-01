@@ -1542,18 +1542,6 @@ fn drag_slider(opt: Opt, s: &mut Settings, v: f32, events: &mut Vec<Event>) {
 /// a function it hooks.
 const ON_A_PHONE: bool = cfg!(target_os = "android");
 
-/// The Options page's entries, with Diagnostics on a phone. Apart from `OptionsUi::layout`:
-/// horizon-mixins refuses to hook a function with a `#[cfg]` in it (E_UNSUPPORTED_CFG).
-fn with_diagnostics(
-    entries: impl Into<Vec<(&'static str, Option<Page>)>>,
-) -> Vec<(&'static str, Option<Page>)> {
-    let mut all = entries.into();
-    if ON_A_PHONE {
-        all.push(("starling.diagnostics.title", Some(Page::Diagnostics)));
-    }
-    all
-}
-
 /// The catalog's shelf for a page with a footer that has a Catalog button. The Resource Packs page
 /// draws its own (`pack_screen`).
 fn catalog_shelf(page: Page) -> Option<CatalogShelf> {
@@ -1887,7 +1875,6 @@ impl Painter {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Page {
-    Diagnostics,
     Main,
     Video,
     Sound,
@@ -1969,11 +1956,6 @@ pub enum Page {
 }
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum Act {
-    DiagnosticsExport,
-    DiagnosticsOpen,
-    DiagnosticsRecord,
-    DiagnosticsGpu,
-    PerfLab(u8),
     Calibrate(u8),
     None,
     Push(Page),
@@ -2195,14 +2177,8 @@ pub enum SkinAction {
 /// What the game must do after an interaction.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Event {
-    DiagnosticsExport,
-    DiagnosticsOpen,
-    DiagnosticsRecord,
-    DiagnosticsGpu,
     /// Dropped resource packs accepted on the confirmation screen.
     ImportPacks(Vec<std::path::PathBuf>),
-    /// One of the performance test's switches (`perf_lab`), by index: the next choice.
-    PerfLab(u8),
     /// One of the calibration page's buttons (`calibrate`), by index.
     Calibrate(u8),
     /// The GPU Drivers page's Import...: a driver package (.adpkg, .zip) through the system's
@@ -2422,12 +2398,6 @@ pub struct OptionsUi {
     pub calibration_window: Option<crate::hdr_calibration::WindowState>,
     pub split_setup: crate::split_ui::SplitUi,
     pub studio: crate::studio_ui::StudioUi,
-    pub diagnostics_status: Vec<String>,
-    /// Starling's performance test on the Diagnostics page (game/starling/perf_lab.rs): its
-    /// switches' labels, each a button (`Event::PerfLab` with its index), and the lines after
-    /// them. Empty: no test section.
-    pub perf_lab: Vec<String>,
-    pub perf_lab_notes: Vec<String>,
     /// The calibration page's lines (what the last run found, why it can't run now) and its
     /// buttons' labels (`Event::Calibrate` with its index), set by the game while it shows.
     pub calibrate_notes: Vec<String>,
@@ -2602,9 +2572,6 @@ impl Default for OptionsUi {
             calibration_window: None,
             split_setup: Default::default(),
             studio: Default::default(),
-            diagnostics_status: Vec::new(),
-            perf_lab: Vec::new(),
-            perf_lab_notes: Vec::new(),
             calibrate_notes: Vec::new(),
             calibrate: Vec::new(),
             music_groups: Vec::new(),
@@ -3923,7 +3890,6 @@ impl OptionsUi {
     }
     fn title(page: Page) -> &'static str {
         match page {
-            Page::Diagnostics => "starling.diagnostics.title",
             Page::Main => "options.title",
             Page::Video => "options.videoTitle",
             Page::Sound => "options.sounds.title",
@@ -4188,71 +4154,6 @@ impl OptionsUi {
 
     fn list_rows(&self, s: &Settings) -> Vec<Row> {
         match self.page() {
-            Page::Diagnostics => {
-                let mut rows = vec![
-                    Row::Paragraph(lang::get("starling.diagnostics.notice")),
-                    Row::Paragraph(lang::get("starling.diagnostics.overhead")),
-                    Row::Buttons(
-                        button(
-                            0.0,
-                            0.0,
-                            310.0,
-                            tr("starling.diagnostics.export"),
-                            Act::DiagnosticsExport,
-                        ),
-                        None,
-                    ),
-                    Row::Buttons(
-                        button(
-                            0.0,
-                            0.0,
-                            310.0,
-                            tr("starling.diagnostics.record"),
-                            Act::DiagnosticsRecord,
-                        ),
-                        None,
-                    ),
-                    Row::Buttons(
-                        button(
-                            0.0,
-                            0.0,
-                            310.0,
-                            tr("starling.diagnostics.gpu"),
-                            Act::DiagnosticsGpu,
-                        ),
-                        None,
-                    ),
-                    Row::Buttons(
-                        button(
-                            0.0,
-                            0.0,
-                            310.0,
-                            tr("starling.diagnostics.open"),
-                            Act::DiagnosticsOpen,
-                        ),
-                        None,
-                    ),
-                ];
-                rows.extend(self.diagnostics_status.iter().cloned().map(Row::Paragraph));
-                if !self.perf_lab.is_empty() {
-                    rows.push(Row::Paragraph(lang::get("starling.perf.title")));
-                    rows.push(Row::Paragraph(lang::get("starling.perf.about")));
-                    for (i, label) in self.perf_lab.iter().enumerate() {
-                        rows.push(Row::Buttons(
-                            button(
-                                0.0,
-                                0.0,
-                                310.0,
-                                Text::literal(label.clone()),
-                                Act::PerfLab(i as u8),
-                            ),
-                            None,
-                        ));
-                    }
-                    rows.extend(self.perf_lab_notes.iter().cloned().map(Row::Paragraph));
-                }
-                rows
-            }
             Page::GpuDrivers => gpu_driver_rows(),
             Page::PerfCalibration => {
                 let mut rows = vec![Row::Paragraph(lang::get("starling.calibrate.about"))];
@@ -5675,11 +5576,6 @@ impl OptionsUi {
                         Act::OpenSkinFolder => self.skin.actions.push(SkinAction::OpenFolder),
                         Act::UploadSkin => self.queue_skin_upload(),
                         Act::ElySkinSite => self.skin.actions.push(SkinAction::ElySite),
-                        Act::DiagnosticsExport => events.push(Event::DiagnosticsExport),
-                        Act::DiagnosticsOpen => events.push(Event::DiagnosticsOpen),
-                        Act::DiagnosticsRecord => events.push(Event::DiagnosticsRecord),
-                        Act::DiagnosticsGpu => events.push(Event::DiagnosticsGpu),
-                        Act::PerfLab(i) => events.push(Event::PerfLab(*i)),
                         Act::Calibrate(i) => events.push(Event::Calibrate(*i)),
                         Act::PickGpuDriver(id) => pick_gpu_driver(id),
                         Act::DeleteGpuDriver(id) => crate::gpu_drivers::remove(id),
@@ -6868,11 +6764,6 @@ impl OptionsUi {
                         Act::HudEditor => events.push(Event::HudEditor),
                         Act::AccessibilityHelp => events.push(Event::AccessibilityHelp),
                         Act::Credits => events.push(Event::Credits),
-                        Act::DiagnosticsExport => events.push(Event::DiagnosticsExport),
-                        Act::DiagnosticsOpen => events.push(Event::DiagnosticsOpen),
-                        Act::DiagnosticsRecord => events.push(Event::DiagnosticsRecord),
-                        Act::DiagnosticsGpu => events.push(Event::DiagnosticsGpu),
-                        Act::PerfLab(i) => events.push(Event::PerfLab(i)),
                         Act::Calibrate(i) => events.push(Event::Calibrate(i)),
                         Act::PickGpuDriver(id) => pick_gpu_driver(&id),
                         Act::DeleteGpuDriver(id) => crate::gpu_drivers::remove(&id),
