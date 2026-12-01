@@ -547,9 +547,7 @@ control hub, virtual pointer and auxiliary keyboard are adapted from
 MIT, copyright (c) 2026 Ludovic Marie and the Horizon contributors (see [LICENSE](LICENSE)).
 Source: `crates/horizon-client-render/src/touch.rs`, `touch/{layout,editor,custom}.rs`,
 `crates/horizon-client/src/{touch_ui,ui_theme,osk,ui_text}.rs`, and Android input
-integration in `game/android_input.rs`, `game/pad.rs` and `game.rs`. The
-physical D-pad/keypad profile is from `horizon-client-render/src/keypad.rs`
-and its editable bindings in `options_ui.rs`.
+ integration in `game/android_input.rs`, `game/pad.rs` and `game.rs`.
 
 The port uses Starling's input, IME, inventory, controller and renderer interfaces.
 Its UI rasterization shares Starling's existing runtime atlas allocator; it does
@@ -564,8 +562,6 @@ Provider-aware profile selection and Ely.by authentication, refresh, 2FA and ses
 Per-account skin selection and the Microsoft profile skin upload are adapted from [Vasysik/horizon-android at fa548eb7abe91c194d3780e4580b9746323cd606](https://github.com/Vasysik/horizon-android/tree/fa548eb7abe91c194d3780e4580b9746323cd606), specifically `launcher/src/skins.rs`, `launcher/src/skins/library.rs`, `launcher/src/skins/cloud.rs` and `crates/horizon-client/src/android/wardrobe.rs` (behavior reference). MIT, copyright (c) 2026 Ludovic Marie and the Horizon contributors; the repository LICENSE retains the license text. Starling keeps its `skins/` folder and Skin Customization page in place of the wardrobe's image store and launcher panel, keys each choice by the profile, uploads through its own sealed session, and sends Ely.by accounts to ely.by as Horizon Android does.
 
 The mobile attack gauge side and offhand spacing in `crates/horizon-client-render/src/hud_layout.rs` are adapted from the same Horizon Android commit fa548eb7abe91c194d3780e4580b9746323cd606 under MIT.
-`crates/horizon-client-render/src/keypad.rs` is adapted from Starling's keypad profile
-(`crates/horizon-client-render/src/keypad.rs`) at the same commit.
 
 `crates/horizon-client-render/src/android_gamepad.rs` is adapted from Starling's controller decoder
 (`crates/horizon-client-render/src/android_gamepad.rs`) and the input-mode part of its

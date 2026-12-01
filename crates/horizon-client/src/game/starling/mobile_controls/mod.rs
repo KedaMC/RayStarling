@@ -16,7 +16,6 @@ mod mobile_platform;
 #[derive(Default)]
 pub(super) struct MobileControls {
     pub controls: horizon_client::android_controls::TouchControls,
-    pub keypad: horizon_client::keypad::Keypad,
     pub ui: horizon_client::android_control_ui::TouchUi,
     custom_keys: std::collections::HashSet<KeyCode>,
     custom_pressed_at: std::collections::HashMap<String, u64>,
@@ -42,41 +41,6 @@ fn controls_drawn(now: bool, drawn: bool, in_world: bool) -> bool {
 }
 
 impl Game<'_> {
-    pub(in crate::game) fn mobile_keypad_key(
-        &mut self,
-        events: &dyn super::event_loop::EventLoopCtl,
-        event: &winit::event::KeyEvent,
-    ) -> bool {
-        if !self.settings.keypad.enabled {
-            return false;
-        }
-        let Some(key) = horizon_client::keypad::resolve_key(event.physical_key, &event.logical_key)
-        else {
-            return false;
-        };
-        if self.options_waiting_for_key() || mobile_platform::active() || self.text_field_focused()
-        {
-            return false;
-        }
-        if self.pad_in_menu() {
-            if let Some(button) = self.settings.keypad.menu_button(key) {
-                if !event.repeat {
-                    self.pad.in_use = true;
-                    self.pad_menu_button(events, button, event.state == ElementState::Pressed)
-                        .unwrap_or_else(|e| log::warn!("Keypad menu: {e}"));
-                }
-                return true;
-            }
-            if event.state != ElementState::Released {
-                return false;
-            }
-        }
-        self.mobile.keypad.configure(&self.settings.keypad);
-        self.mobile
-            .keypad
-            .key(key, event.state == ElementState::Pressed)
-    }
-
     fn mobile_rocket_boost(&self) -> bool {
         self.player.as_ref().is_some_and(|p| p.fall_flying)
             && self
@@ -280,7 +244,7 @@ impl Game<'_> {
             self.android_release_touch_keys(true);
             self.pad.set_touch_state(Default::default());
         }
-        let shown = self.touch_shown() || self.settings.keypad.enabled;
+        let shown = self.touch_shown();
         let context_use = self.touch_context_use();
         let rocket_boost = self.mobile_rocket_boost();
         let item_use = self.mobile_hold_uses_item();
@@ -292,7 +256,6 @@ impl Game<'_> {
             .any(|s| self.blocks_attacks(s).is_some());
         let breaking = self.touch_mining_progress();
         let tc = &mut self.mobile.controls;
-        tc.auxiliary_only = self.settings.keypad.enabled;
         tc.shield_available = shield_available;
         tc.context_use = tc.settings.contextual_interact && context_use;
         tc.goy_rendered_by_ui = true;
@@ -391,7 +354,6 @@ impl Game<'_> {
     pub(in crate::game) fn mobile_draw(&self, b: &mut HudBatch) {
         use horizon_client::android_control_ui as ui;
         if !self.has_touch()
-            && !self.settings.keypad.enabled
             && self.mobile.controls.editor.is_none()
             && !self.mobile.ui.floating_menu
         {
@@ -2016,12 +1978,10 @@ impl Game<'_> {
             self.android_menu_touch_release(t.phase);
             return;
         }
-        let gesture = self.mobile.ui.gesture_at(
-            t.id,
-            p,
-            [t.location.x as f32, t.location.y as f32],
-            t.phase,
-        );
+        let gesture =
+            self.mobile
+                .ui
+                .gesture_at(t.id, p, [t.location.x as f32, t.location.y as f32], t.phase);
         // Gesture deltas are physical pixels / 30; lists scroll 18 GUI pixels
         // per wheel step. Convert once, independent of display GUI scale.
         let gesture = match gesture {

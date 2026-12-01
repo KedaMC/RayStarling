@@ -99,7 +99,6 @@ pub struct Config {
     #[serde(flatten)]
     pub screen: crate::ha_launcher::display::ScreenPreferences,
     pub input_host: InputHost,
-    pub keypad_controls: bool,
     pub record_performance: bool,
     pub worker_limit: u32,
     pub cache_budget_mib: u32,

@@ -45,11 +45,6 @@ format automatically.
 
 See `THIRD_PARTY_NOTICES.md` for the MIT source attribution.
 
-Physical D-pad/keypad devices can select **Input profile: D-pad / keypad** in
-**Controls > Key Binds**. The profile uses the original Android directional and
-numeric aliases, supports rebinding and persists in `horizon-keypad.json`.
-Keyboard is the default profile. Text fields retain ordinary text input.
-
 **Input device** in Controls selects Auto, Touch, Keyboard & Mouse or Controller.
 Auto follows the last device used; an explicit selection keeps that mode active.
 This preference is saved with the touch settings. When Virtual Mouse is enabled,

@@ -290,43 +290,17 @@ impl OptionsUi {
                     list: false,
                     row: 0,
                 });
-                let keypad = s.keypad.enabled;
-                if ON_A_PHONE || keypad {
-                    top = 64.0;
-                    out.push(button(
-                        cx - 150.0,
-                        39.0,
-                        300.0,
-                        Text::literal(if keypad {
-                            "Input profile: D-pad / keypad"
-                        } else {
-                            "Input profile: Keyboard"
-                        }),
-                        Act::KeyboardProfile,
-                    ));
-                }
-                let label = |name: &str| {
-                    crate::keypad::ACTIONS
-                        .iter()
-                        .find(|a| a.0 == name)
-                        .map_or_else(|| lang::get(name), |a| a.1.to_owned())
-                };
-                let mut mappings: Vec<(&str, &str)> = if keypad {
-                    crate::keypad::ACTIONS
-                        .iter()
-                        .map(|a| (a.0, "movement"))
-                        .collect()
-                } else {
-                    MAPPINGS.iter().map(|(n, _, c)| (*n, *c)).collect()
-                };
+                let mut mappings: Vec<(&str, &str)> =
+                    MAPPINGS.iter().map(|(n, _, c)| (*n, *c)).collect();
                 let query = self.settings_search.value.to_lowercase();
                 mappings.retain(|(name, _)| {
-                    query.is_empty() || label(name).to_lowercase().contains(&query)
+                    query.is_empty() || lang::get(name).to_lowercase().contains(&query)
                 });
                 mappings.sort_by(|a, b| {
                     let ca = CATEGORIES.iter().position(|c| *c == a.1).unwrap_or(99);
                     let cb = CATEGORIES.iter().position(|c| *c == b.1).unwrap_or(99);
-                    ca.cmp(&cb).then_with(|| label(a.0).cmp(&label(b.0)))
+                    ca.cmp(&cb)
+                        .then_with(|| lang::get(a.0).cmp(&lang::get(b.0)))
                 });
                 let row_left = cx - 170.0;
                 let scrollbar_x = row_left + 340.0 + 6.0 + 2.0;
@@ -383,48 +357,23 @@ impl OptionsUi {
                         w: 200.0,
                         h: 9.0,
                         kind: WKind::Text {
-                            text: if keypad {
-                                Text::literal(label(name))
-                            } else {
-                                tr(name)
-                            },
+                            text: tr(name),
                             color: u32::MAX,
                             centered: false,
                         },
                         list: false,
                         row: 0,
                     });
-                    let key = if keypad {
-                        s.keypad
-                            .keys(name)
-                            .first()
-                            .cloned()
-                            .unwrap_or_else(|| "key.keyboard.unknown".into())
-                    } else {
-                        s.keys.get(name).to_owned()
-                    };
-                    let mut message = keybinds::display_name(&key);
-                    let conflicts: Vec<_> = if keypad {
-                        crate::keypad::ACTIONS
-                            .iter()
-                            .filter(|a| {
-                                a.0 != name
-                                    && s.keypad.keys(a.0).contains(&key)
-                                    && key != "key.keyboard.unknown"
-                            })
-                            .map(|a| a.0.to_owned())
-                            .collect()
-                    } else {
-                        key_conflicts(
-                            s,
-                            "",
-                            name,
-                            s.keys.get(name),
-                            0,
-                            crate::mod_list::KeyConflictContext::Universal,
-                            s.keys.is_default(name),
-                        )
-                    };
+                    let mut message = keybinds::display_name(s.keys.get(name));
+                    let conflicts = key_conflicts(
+                        s,
+                        "",
+                        name,
+                        s.keys.get(name),
+                        0,
+                        crate::mod_list::KeyConflictContext::Universal,
+                        s.keys.is_default(name),
+                    );
                     if !conflicts.is_empty() {
                         message = Text::literal("[ ")
                             .append(message.with_color(text::WHITE))
@@ -443,14 +392,7 @@ impl OptionsUi {
                     }
                     let reset_x = scrollbar_x - 50.0 - 10.0;
                     let change_x = reset_x - 5.0 - 75.0;
-                    let name_static = if keypad {
-                        crate::keypad::ACTIONS
-                            .iter()
-                            .find(|a| a.0 == name)
-                            .map_or("", |a| a.0)
-                    } else {
-                        MAPPINGS.iter().find(|m| m.0 == name).map_or("", |m| m.0)
-                    };
+                    let name_static = MAPPINGS.iter().find(|m| m.0 == name).map_or("", |m| m.0);
                     out.push(button(change_x, y, 75.0, message, Act::Key(name_static)));
                     if !conflicts.is_empty() {
                         out.push(Widget {
@@ -474,15 +416,11 @@ impl OptionsUi {
                         tr("controls.reset"),
                         Act::ResetKey(name_static),
                     );
-                    out.push(
-                        if (keypad && !s.keypad.bindings.contains_key(name))
-                            || (!keypad && s.keys.is_default(name))
-                        {
-                            inactive(reset)
-                        } else {
-                            reset
-                        },
-                    );
+                    out.push(if s.keys.is_default(name) {
+                        inactive(reset)
+                    } else {
+                        reset
+                    });
                     y += 20.0;
                     rows.end(&mut out, y);
                 }
